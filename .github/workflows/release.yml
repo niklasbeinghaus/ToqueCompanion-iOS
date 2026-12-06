@@ -43,7 +43,7 @@ jobs:
       PROFILE_NAME_WIDGET: ${{ secrets.PROFILE_NAME_WIDGET }}
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Validate version input
         run: |
