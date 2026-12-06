@@ -17,7 +17,7 @@ public enum DemoCook {
     /// The weight on the scale for the whole cook, in grams.
     public static let weightG = 420
 
-    /// The words the robot would send, in the phone's language. The app passes its own localized text; tests use English.
+    /// The words the robot would send, in the phone's language. The app passes its own localized text; tests pass an English sample.
     public struct Texts: Equatable, Sendable {
         public var title: String
         public var stepOne: String
@@ -37,15 +37,6 @@ public enum DemoCook {
             self.summaryThree = summaryThree
             self.language = language
         }
-
-        public static let english = Texts(
-            title: "Demo: a quick sauce",
-            stepOne: "Melt the butter with the onion for one minute.",
-            handPrompt: "Add the herbs, then tap Ready.",
-            stepThree: "Stir in the cream and warm it for one minute.",
-            summaryOne: "1 min · 60 °C · speed 3",
-            summaryThree: "1 min · 80 °C · speed 2",
-            language: "en")
     }
 
     /// The cook's clock: running, paused or stopped. Cook time advances only while it runs.
@@ -129,7 +120,7 @@ public enum DemoCook {
     }
 
     /// The state the robot would report for `clock` at `now`.
-    public static func state(clock: Clock, now: Date, texts: Texts = .english) -> StateWire {
+    public static func state(clock: Clock, now: Date, texts: Texts) -> StateWire {
         let ms = clock.cookMs(at: now)
         let phase = phase(atMs: ms)
         let stopped = clock.isStopped

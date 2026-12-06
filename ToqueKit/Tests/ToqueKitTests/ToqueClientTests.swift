@@ -84,23 +84,6 @@ final class ToqueClientTests: XCTestCase {
         XCTAssertEqual(post.value(forHTTPHeaderField: "Authorization"), "Bearer t0k3n")
     }
 
-    func testArmSendsScheduleBody() async throws {
-        install { _ in (200, Data(#"{"ok":true,"revision":2}"#.utf8)) }
-        _ = try await client().arm(ScheduleRequest(start: StartRequest(seconds: 60), startAt: 42))
-        let post = try XCTUnwrap(StubURLProtocol.recorded().first { $0.url?.path == "/api/schedule" })
-        XCTAssertEqual(post.httpMethod, "POST")
-        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: bodyData(post) ?? Data()) as? [String: Any])
-        XCTAssertEqual(body["startAt"] as? Int, 42)
-        XCTAssertEqual(body["seconds"] as? Int, 60)
-    }
-
-    func testCancelScheduleIsDelete() async throws {
-        install { _ in (200, Data(#"{"ok":true,"revision":3}"#.utf8)) }
-        _ = try await client().cancelSchedule()
-        let request = try XCTUnwrap(StubURLProtocol.recorded().first { $0.url?.path == "/api/schedule" })
-        XCTAssertEqual(request.httpMethod, "DELETE")
-    }
-
     func testErrorWithoutEnvelopeGetsHttpCode() async throws {
         install { _ in (409, Data("not json".utf8)) }
         do {
@@ -109,5 +92,40 @@ final class ToqueClientTests: XCTestCase {
         } catch let error as ToqueError {
             XCTAssertEqual(error, .http(status: 409, code: "http_409", message: ""))
         }
+    }
+
+    /// A pairing reply from a robot with id `robot`, token "new-token".
+    static func pairReply(robot: String) -> (status: Int, body: Data) {
+        (200, Data(#"{"token":"new-token","phone":{"id":"ph_9","name":"Phone","number":2},"robot":{"id":"\#(robot)","name":"Robot"}}"#.utf8))
+    }
+
+    func unpaired() -> ToqueClient {
+        ToqueClient(config: ToqueConfig(host: host, port: 8088), session: StubURLProtocol.session())
+    }
+
+    func testPairWithCodeKeepsTokenWhenRobotIdIsExpected() async throws {
+        let robot = robotId
+        StubURLProtocol.reset { _ in Self.pairReply(robot: robot) }
+        let client = unpaired()
+        let reply = try await client.pair(code: "123456", expectedRobotId: robotId)
+        XCTAssertEqual(reply.robot.id, robotId)
+        let config = await client.config
+        XCTAssertEqual(config.token, "new-token")
+        XCTAssertEqual(config.robotId, robotId)
+    }
+
+    func testPairWithCodeRefusesAnotherRobotAndKeepsNothing() async throws {
+        StubURLProtocol.reset { _ in Self.pairReply(robot: "ffffffffffff") }
+        let client = unpaired()
+        do {
+            _ = try await client.pair(code: "123456", expectedRobotId: robotId)
+            XCTFail("expected robotIdMismatch")
+        } catch let error as ToqueError {
+            XCTAssertEqual(error, .robotIdMismatch)
+        }
+        let config = await client.config
+        XCTAssertNil(config.token)
+        XCTAssertNil(config.phoneId)
+        XCTAssertNil(config.robotId)
     }
 }

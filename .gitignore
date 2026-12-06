@@ -31,3 +31,6 @@ vendor/bundle/
 *.p8.base64
 *.mobileprovision.base64
 *.cer.base64
+
+# toque-probe writes its token to ~/.config/toque/probe.json; never a repo file, but ignore the old name too
+.toque-probe.json

@@ -189,4 +189,55 @@ final class NudgePlannerTests: XCTestCase {
         XCTAssertEqual(NudgePlanner.plan(try state(steps: steps), syncedAt: t0, now: t0, previous: nil),
                        NudgePlan(anchor: nil, nudges: []))
     }
+
+    // MARK: - Boundaries
+
+    func testOneSecondStepIsFoldedAndTwoSecondsIsNot() throws {
+        // The fold is inclusive at exactly 1 s: a 1 s step ends at the job end, a 2 s step is its own nudge.
+        let folded = [step(0, seconds: 60, text: "Mix."), step(1, seconds: 1, text: "Pause."), step(2, seconds: nil, text: "Taste.")]
+        XCTAssertEqual(NudgePlanner.plan(try state(steps: folded), syncedAt: t0, now: t0, previous: nil).nudges.map(\.key),
+                       ["nudge-job-end"])
+        let apart = [step(0, seconds: 60, text: "Mix."), step(1, seconds: 2, text: "Pause."), step(2, seconds: nil, text: "Taste.")]
+        XCTAssertEqual(NudgePlanner.plan(try state(steps: apart), syncedAt: t0, now: t0, previous: nil).nudges.map(\.key),
+                       ["nudge-job-end", "nudge-1"])
+    }
+
+    func testStepEndExactlyAtNowIsDropped() throws {
+        // Step 1 ends at 1240 (t0 + 240 s). At now == 1240 it is already due, so it is dropped; step 2 stays.
+        let now = t0.addingTimeInterval(240)
+        let plan = NudgePlanner.plan(try state(steps: chained()), syncedAt: t0, now: now, previous: nil)
+        XCTAssertEqual(plan.nudges.map(\.key), ["nudge-2"])
+    }
+
+    func testJobEndExactlyAtNowIsDropped() throws {
+        // origin (the job end) is 1060. At now == origin the job-end nudge is dropped; the later step ends stay.
+        let now = t0.addingTimeInterval(60)
+        let plan = NudgePlanner.plan(try state(steps: chained()), syncedAt: t0, now: now, previous: nil)
+        XCTAssertEqual(plan.nudges.map(\.key), ["nudge-1", "nudge-2"])
+    }
+
+    func testFollowingStepWithoutTextSaysCheckTheRobot() throws {
+        let steps = [step(0, seconds: 60, text: "Mix."), step(1, seconds: nil, text: "")]
+        let plan = NudgePlanner.plan(try state(steps: steps), syncedAt: t0, now: t0, previous: nil)
+        XCTAssertEqual(plan.nudges.map(\.key), ["nudge-job-end"])
+        XCTAssertEqual(plan.nudges[0].title, .text("The program is finished"))
+        XCTAssertEqual(plan.nudges[0].body, .text("Check the robot."))
+    }
+
+    // MARK: - reconcile
+
+    func testReconcileNamesKeepReplaceAndCancel() throws {
+        let first = NudgePlanner.plan(try state(steps: chained()), syncedAt: t0, now: t0, previous: nil)
+        // Same step still current, a later sync: keep the pending nudges.
+        let later = try state(steps: chained(), job: #"{"kind":"MANUAL","state":"RUNNING","counting":true,"remainingMs":40000}"#)
+        XCTAssertEqual(NudgePlanner.reconcile(previous: first.anchor, state: later,
+                                              syncedAt: t0.addingTimeInterval(20), now: t0.addingTimeInterval(20)), .keep)
+        // The current step moved on: replace them.
+        let next = try state(steps: chained(), current: 1,
+                             job: #"{"kind":"MANUAL","state":"RUNNING","counting":true,"remainingMs":180000}"#)
+        XCTAssertEqual(NudgePlanner.reconcile(previous: first.anchor, state: next, syncedAt: t0, now: t0), .replace)
+        // Paused: nothing should stay pending.
+        let paused = try state(steps: chained(), job: #"{"kind":"MANUAL","state":"PAUSED","counting":false,"remainingMs":30000}"#)
+        XCTAssertEqual(NudgePlanner.reconcile(previous: first.anchor, state: paused, syncedAt: t0, now: t0), .cancel)
+    }
 }
