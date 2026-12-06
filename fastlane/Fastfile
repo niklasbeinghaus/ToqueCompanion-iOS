@@ -35,6 +35,11 @@ REQUIRED_ENV = %w[
 ].freeze
 
 platform :ios do
+  # fastlane has settled its own directory by now: run every lane from the repository root.
+  before_all do
+    Dir.chdir(REPO_ROOT)
+  end
+
   desc "ToqueKit unit tests and an unsigned simulator build (same as CI)"
   lane :test do
     sh("xcodegen generate")
