@@ -13,7 +13,9 @@ struct ToqueCompanionApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     // The follower is foreground only: long polls stop when the app leaves the screen.
                     switch phase {
-                    case .active: model.live?.start()
+                    case .active:
+                        model.live?.start()
+                        Task { await model.purchase.loadProduct() }
                     default: model.live?.stop()
                     }
                 }

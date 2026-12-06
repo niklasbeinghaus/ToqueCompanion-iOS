@@ -22,7 +22,11 @@ final class PurchaseModel {
     /// Called after the unlock state changed, so the Live Activity can drop or show its buttons at once.
     var onChange: (@MainActor () -> Void)?
 
-    private var updates: Task<Void, Never>?
+    /// The storefront (country and currency) `product` was fetched for. Nil when there is no product.
+    private var priceStorefront: String?
+    @ObservationIgnored nonisolated(unsafe) private var updates: Task<Void, Never>?
+    /// Re-fetches the product whenever the account's storefront changes (sandbox switch, region change).
+    @ObservationIgnored nonisolated(unsafe) private var storefrontUpdates: Task<Void, Never>?
 
     init() {
         // Transactions that arrive outside a purchase flow (Family Sharing, a restore on another device, a refund).
@@ -35,7 +39,19 @@ final class PurchaseModel {
                 await self.refresh()
             }
         }
+        // The price follows the account: a storefront change re-fetches the product, never polls.
+        storefrontUpdates = Task { [weak self] in
+            for await _ in Storefront.updates {
+                guard let self else { return }
+                await self.loadProduct()
+            }
+        }
         Task { await refresh(); await loadProduct() }
+    }
+
+    deinit {
+        updates?.cancel()
+        storefrontUpdates?.cancel()
     }
 
     /// Re-reads StoreKit's entitlements. A failure keeps the last known answer; nothing here locks anyone out.
@@ -46,20 +62,42 @@ final class PurchaseModel {
         onChange?()
     }
 
-    /// Fetches the product. Nil afterwards when the store cannot be reached or does not list the product.
+    /// Fetches the product for the current storefront. A refresh with the same storefront keeps the price on screen
+    /// while it runs. A known storefront change drops the old price first, so it is never shown for the new account.
+    /// Nil afterwards when the store cannot be reached or does not list the product.
     func loadProduct() async {
-        loadingProduct = true
-        defer { loadingProduct = false }
-        do {
-            product = try await Product.products(for: [CommandEntitlement.productID]).first
-        } catch {
-            product = nil
+        // Bounded: a storefront that changes again during the fetch is fetched again, a few times at most.
+        for _ in 0..<3 {
+            let before = await Storefront.current?.id
+            if product == nil || before != priceStorefront {
+                product = nil
+                loadingProduct = true
+            }
+            do {
+                let fetched = try await Product.products(for: [CommandEntitlement.productID]).first
+                let after = await Storefront.current?.id
+                guard after == before else { continue }
+                product = fetched
+                priceStorefront = fetched == nil ? nil : before
+                loadingProduct = false
+                return
+            } catch {
+                product = nil
+                priceStorefront = nil
+                loadingProduct = false
+                return
+            }
         }
+        product = nil
+        priceStorefront = nil
+        loadingProduct = false
     }
 
     /// Buys the unlock. Returns true when it is now unlocked (the caller then runs the action it was holding).
     func purchase() async -> Bool {
-        if product == nil { await loadProduct() }
+        // The sheet prices in the live storefront: a product fetched for another one is fetched again first.
+        let live = await Storefront.current?.id
+        if product == nil || live != priceStorefront { await loadProduct() }
         guard let product else {
             message = String(localized: "The App Store could not be reached. Try again later.")
             return false
@@ -75,6 +113,7 @@ final class PurchaseModel {
                 }
                 await transaction.finish()
                 await refresh()
+                await loadProduct()
                 message = nil
                 return unlocked
             case .pending:
@@ -135,10 +174,12 @@ final class PurchaseModel {
         do {
             try await AppStore.sync()
             await refresh()
+            await loadProduct()
             message = unlocked ? nil : String(localized: "No purchase to restore was found for this Apple ID.")
         } catch {
             // Offline: the device's own record still stands, so an earlier purchase stays unlocked.
             await refresh()
+            await loadProduct()
             message = unlocked ? nil : String(localized: "The App Store could not be reached. Try again later.")
         }
     }
