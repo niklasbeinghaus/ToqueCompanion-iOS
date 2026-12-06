@@ -26,6 +26,20 @@ enum DiagnosticsReport {
         String(localized: "This report contains no secret: no token, no phone identifier, no key.")
     }
 
+    /// The sheet's line about what the share carries: recipe names are in the journal and the waiting text.
+    static var shareLine: String {
+        String(localized: "The report also lists recipe names from the robot's journal and what it waits for. It is shared only when you tap Share.")
+    }
+
+    /// The robot's address without its own last number: `192.168.1.x`. A host name is hidden entirely.
+    static func maskedHost(_ host: String) -> String {
+        let parts = host.split(separator: ".", omittingEmptySubsequences: false)
+        if parts.count == 4, parts.allSatisfy({ Int($0) != nil }) {
+            return parts.dropLast().joined(separator: ".") + ".x"
+        }
+        return "x"
+    }
+
     static var appVersion: String {
         let info = Bundle.main.infoDictionary
         let short = info?["CFBundleShortVersionString"] as? String ?? "?"
@@ -55,7 +69,7 @@ enum DiagnosticsReport {
         out.append("model: \(SettingsView.modelName(state?.robot.model ?? ""))")
         out.append("app version: \(nonEmpty(state?.robot.appVersion) ?? notReceived)")
         out.append("language: \(nonEmpty(state?.robot.language) ?? notReceived)")
-        out.append("address: \(input.host):\(input.port)")
+        out.append("address: \(maskedHost(input.host)):\(input.port)")
 
         section(String(localized: "Link"))
         out.append("reachable: \(input.reachable)")
@@ -158,6 +172,10 @@ struct DiagnosticsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text(DiagnosticsReport.secretLine)
+                    .font(.body)
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(DiagnosticsReport.shareLine)
                     .font(.body)
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)

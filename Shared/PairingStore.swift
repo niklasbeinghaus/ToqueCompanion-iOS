@@ -38,11 +38,14 @@ public enum PairingStore {
 
     public static func save(_ pairing: StoredPairing) throws {
         let data = try JSONEncoder().encode(pairing)
-        delete()
-        var query = baseQuery
-        query[kSecValueData as String] = data
-        query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-        let status = SecItemAdd(query as CFDictionary, nil)
+        // Update first: the stored pairing is only replaced once the new one is written, never deleted before.
+        var status = SecItemUpdate(baseQuery as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        if status == errSecItemNotFound {
+            var query = baseQuery
+            query[kSecValueData as String] = data
+            query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+            status = SecItemAdd(query as CFDictionary, nil)
+        }
         guard status == errSecSuccess else { throw KeychainError.status(status) }
     }
 

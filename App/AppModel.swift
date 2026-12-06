@@ -54,6 +54,9 @@ final class AppModel {
     /// Recipes, settings and the activity log stay on the robot, and the robot keeps this phone listed until it is
     /// removed there. The shopping list is local and stays.
     func forget() {
+        // Best effort: the robot drops this phone from its list. A failure does not keep the pairing.
+        let api = live?.api
+        Task { _ = try? await api?.forgetThisPhone() }
         live?.cancelNudges()
         live?.stop()
         PairingStore.delete()
@@ -81,6 +84,12 @@ final class AppModel {
     }
 
     private func setPairing(_ pairing: StoredPairing?) {
+        // A pairing that is replaced or forgotten takes its Live Activity and its recipe pictures with it.
+        // At launch there is no previous pairing, so a card and the disk cache from the last run are kept.
+        if self.pairing != nil {
+            live?.endActivities()
+            RecipeImageLoader.shared.clear()
+        }
         self.pairing = pairing
         live?.cancelNudges()
         live?.stop()

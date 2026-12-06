@@ -108,7 +108,7 @@ final class PurchaseModel {
             switch try await product.purchase() {
             case .success(let result):
                 guard case .verified(let transaction) = result else {
-                    message = String(localized: "The purchase could not be verified. Nothing was charged to you.")
+                    message = String(localized: "The purchase could not be verified. Try Restore purchase, or contact Apple if you were charged.")
                     return false
                 }
                 await transaction.finish()

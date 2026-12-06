@@ -13,6 +13,8 @@ final class NudgeScheduler {
     private var anchor: NudgeAnchor?
     /// Each change is applied after the previous one, so two quick syncs cannot interleave their removals and adds.
     private var queue: Task<Void, Never>?
+    /// The last nudge the system refused to schedule, as a sentence. Nil once a later schedule has gone through.
+    private(set) var failure: String?
 
     init(center: UNUserNotificationCenter = .current()) {
         self.center = center
@@ -43,8 +45,9 @@ final class NudgeScheduler {
     private func enqueue(replacing nudges: [Nudge]) {
         let previous = queue
         let center = self.center
-        queue = Task {
+        queue = Task { [weak self] in
             await previous?.value
+            self?.failure = nil
             let pending = await center.pendingNotificationRequests()
             let stale = pending.map(\.identifier).filter { $0.hasPrefix(NudgeScheduler.prefix) }
             center.removePendingNotificationRequests(withIdentifiers: stale)
@@ -52,7 +55,11 @@ final class NudgeScheduler {
                 // A trigger must have a positive interval; a nudge whose time has already passed is not scheduled.
                 let interval = nudge.fireAt.timeIntervalSinceNow
                 guard interval > 0 else { continue }
-                try? await center.add(Self.request(for: nudge, interval: interval))
+                do {
+                    try await center.add(Self.request(for: nudge, interval: interval))
+                } catch {
+                    self?.failure = String(localized: "A reminder could not be scheduled. Check the notification settings.")
+                }
             }
         }
     }
