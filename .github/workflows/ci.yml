@@ -18,8 +18,66 @@ env:
   XCODE_VERSION: "27.2"
 
 jobs:
-  test-and-build:
-    name: Test and build (simulator, unsigned)
+  # Data and package checks plus the ToqueKit unit tests. Fast, and it reports
+  # per-test results, coverage and the static checks in the run summary.
+  test:
+    name: Tests and data checks
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check data files (localization, plists, StoreKit, scripts, Fastlane)
+        # Same command contributors run locally: scripts/check-data.sh
+        run: scripts/check-data.sh
+
+      - name: Cache SwiftPM
+        uses: actions/cache@v4
+        with:
+          path: |
+            ToqueKit/.build
+            ~/Library/Caches/org.swift.swiftpm
+          key: swiftpm-${{ runner.os }}-${{ hashFiles('ToqueKit/Package.swift', 'ToqueKit/Package.resolved') }}
+          restore-keys: |
+            swiftpm-${{ runner.os }}-
+
+      - name: Run ToqueKit tests (with coverage)
+        working-directory: ToqueKit
+        # XCTest writes no XUnit XML on the Swift 6.4 toolchain, so the console log is
+        # kept and parsed by scripts/test-report.py. --xunit-output still writes Swift
+        # Testing results (test-results-swift-testing.xml) once ToqueKit has such tests.
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          swift test --enable-code-coverage --xunit-output build/test-results.xml 2>&1 | tee build/test-log.txt
+          echo "COVERAGE_JSON=$(swift test --show-codecov-path)" >> "$GITHUB_ENV"
+
+      - name: Summarise test results and coverage
+        if: always()
+        working-directory: ToqueKit
+        run: |
+          set -uo pipefail
+          python3 ../scripts/test-report.py \
+            --log build/test-log.txt \
+            --xml build/test-results.xml \
+            --coverage "${COVERAGE_JSON:-}" \
+            --out "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: toquekit-test-results
+          path: |
+            ToqueKit/build/test-log.txt
+            ToqueKit/build/test-results*.xml
+          if-no-files-found: ignore
+
+  # Unsigned simulator build of the app. Runs in parallel with `test`, so a
+  # compile error is not queued behind the test run. Each job's red X names what broke.
+  build:
+    name: App build (simulator, unsigned)
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -62,10 +120,6 @@ jobs:
           key: derivedata-${{ runner.os }}-${{ hashFiles('project.yml', 'ToqueKit/Package.swift', 'ToqueKit/Package.resolved') }}
           restore-keys: |
             derivedata-${{ runner.os }}-
-
-      - name: Run ToqueKit tests
-        working-directory: ToqueKit
-        run: swift test
 
       - name: Build app for iOS Simulator (no signing)
         run: |
