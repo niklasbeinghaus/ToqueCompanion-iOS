@@ -1,0 +1,66 @@
+import Foundation
+import Observation
+import ToqueKit
+
+/// Owns the stored pairing and the live model built from it.
+@MainActor
+@Observable
+final class AppModel {
+    private(set) var pairing: StoredPairing?
+    private(set) var live: LiveModel?
+    var storeError: String?
+    /// The phone's own shopping list. Local: it needs no robot and survives a forgotten robot.
+    let shopping = ShoppingListStore()
+
+    init() {
+        NudgePresenter.install()
+        setPairing(PairingStore.load())
+    }
+
+    /// Stores a pairing that has passed `prove`. Nothing is stored before that.
+    func save(_ pairing: StoredPairing) {
+        do {
+            try PairingStore.save(pairing)
+            storeError = nil
+            setPairing(pairing)
+        } catch {
+            storeError = String(localized: "Could not save the pairing in the Keychain.")
+        }
+    }
+
+    /// Keeps the name the robot gave this phone, so "This phone" shows it after a restart.
+    func storePhoneName(_ name: String) {
+        guard var updated = pairing else { return }
+        updated.phoneName = name
+        do {
+            try PairingStore.save(updated)
+            storeError = nil
+            pairing = updated
+        } catch {
+            storeError = String(localized: "Could not save the pairing in the Keychain.")
+        }
+    }
+
+    /// "Forget this robot": stops following, removes the nudges still waiting for this robot, and clears the Keychain.
+    /// Recipes, settings and the activity log stay on the robot, and the robot keeps this phone listed until it is
+    /// removed there. The shopping list is local and stays.
+    func forget() {
+        live?.cancelNudges()
+        live?.stop()
+        PairingStore.delete()
+        setPairing(nil)
+    }
+
+    /// Called when the robot refuses the token (the phone was removed on the robot).
+    func removedOnRobot() {
+        forget()
+        storeError = String(localized: "The robot no longer accepts this phone. Pair again.")
+    }
+
+    private func setPairing(_ pairing: StoredPairing?) {
+        self.pairing = pairing
+        live?.cancelNudges()
+        live?.stop()
+        live = pairing.map { LiveModel(pairing: $0, onUnauthorized: { [weak self] in self?.removedOnRobot() }) }
+    }
+}
