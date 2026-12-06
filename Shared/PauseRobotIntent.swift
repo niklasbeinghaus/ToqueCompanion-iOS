@@ -23,6 +23,11 @@ public struct PauseRobotIntent: LiveActivityIntent {
     /// Sends the command, then rebuilds every card from the robot's own state (`ActivityCommandSettle`).
     @MainActor
     static func run(_ command: ActivityCommand, client: ToqueClient) async {
+        // Locked: nothing is sent. The card says so, and offers no button (see `updateActivities`).
+        guard await CommandEntitlement.isUnlocked() else {
+            await updateActivities(command: nil, commandSucceeded: false, notice: CommandEntitlement.lockedSentence)
+            return
+        }
         var notice: String?
         var succeeded = true
         do {
@@ -47,6 +52,7 @@ public struct PauseRobotIntent: LiveActivityIntent {
     static func updateActivities(command: ActivityCommand?, commandSucceeded: Bool, notice: String?,
                                  client: ToqueClient? = nil) async {
         let now = Date()
+        let unlocked = await CommandEntitlement.isUnlocked()
         var fresh: JobActivity?
         var wire: StateWire?
         if let client, let fetched = try? await client.state(wait: 0) {
@@ -56,7 +62,7 @@ public struct PauseRobotIntent: LiveActivityIntent {
         for activity in Activity<ToqueActivityAttributes>.activities {
             let current = activity.content.state
             if let wire, let fresh {
-                let content = ToqueActivityAttributes.ContentState(fresh, wire: wire, notice: notice)
+                let content = ToqueActivityAttributes.ContentState(fresh, wire: wire, unlocked: unlocked, notice: notice)
                 await activity.update(ActivityContent(state: content, staleDate: fresh.endsAt))
             } else if let command, commandSucceeded {
                 let content = command.optimistic(current, now: now, notice: RobotText.notConfirmed().localized)
@@ -64,6 +70,11 @@ public struct PauseRobotIntent: LiveActivityIntent {
             } else {
                 var content = current
                 content.notice = notice
+                // A phone that lost its purchase keeps no button on a card it built earlier.
+                if !unlocked {
+                    content.canPause = false
+                    content.canResume = false
+                }
                 await activity.update(ActivityContent(state: content, staleDate: current.endsAt))
             }
         }

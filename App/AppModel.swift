@@ -11,9 +11,12 @@ final class AppModel {
     var storeError: String?
     /// The phone's own shopping list. Local: it needs no robot and survives a forgotten robot.
     let shopping = ShoppingListStore()
+    /// The one-time unlock that lets this phone command the robot. Watching is free without it.
+    let purchase = PurchaseModel()
 
     init() {
         NudgePresenter.install()
+        purchase.onChange = { [weak self] in self?.live?.refreshActivity() }
         setPairing(PairingStore.load())
     }
 
@@ -61,6 +64,6 @@ final class AppModel {
         self.pairing = pairing
         live?.cancelNudges()
         live?.stop()
-        live = pairing.map { LiveModel(pairing: $0, onUnauthorized: { [weak self] in self?.removedOnRobot() }) }
+        live = pairing.map { LiveModel(pairing: $0, purchase: purchase, onUnauthorized: { [weak self] in self?.removedOnRobot() }) }
     }
 }

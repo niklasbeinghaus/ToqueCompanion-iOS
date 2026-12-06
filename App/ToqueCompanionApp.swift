@@ -9,6 +9,7 @@ struct ToqueCompanionApp: App {
         WindowGroup {
             RootView(model: model)
                 .environment(model.shopping)
+                .environment(model.purchase)
                 .onChange(of: scenePhase) { _, phase in
                     // The follower is foreground only: long polls stop when the app leaves the screen.
                     switch phase {

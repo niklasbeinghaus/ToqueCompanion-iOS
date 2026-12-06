@@ -100,6 +100,8 @@ struct AppearanceView: View {
     let live: LiveModel
     @State private var sending = false
     @State private var refusal: String?
+    @Environment(PurchaseModel.self) private var purchase
+    @State private var unlock = UnlockPrompt()
 
     private var robot: RobotWire? { live.state?.robot }
     private var permission: Permission? { live.state?.can.setAppearance }
@@ -139,6 +141,11 @@ struct AppearanceView: View {
                         .foregroundStyle(Theme.alert)
                 }
             }
+            if !purchase.canCommand, hasAccent || hasTheme {
+                Section {
+                    LockNote { unlock.presented = true }
+                }
+            }
             if let refusal {
                 Section {
                     Label(refusal, systemImage: "exclamationmark.triangle")
@@ -149,6 +156,7 @@ struct AppearanceView: View {
         .toqueBackground()
         .navigationTitle("Appearance")
         .navigationBarTitleDisplayMode(.inline)
+        .unlockSheet(unlock)
     }
 
     private func swatches(current: String) -> some View {
@@ -182,11 +190,13 @@ struct AppearanceView: View {
 
     private func apply(accent: String? = nil, theme: String? = nil) {
         guard allowed else { return }
-        sending = true
-        refusal = nil
-        Task {
-            refusal = await live.setAppearance(accent: accent, theme: theme)
-            sending = false
+        unlock.command(unlocked: purchase.canCommand) {
+            sending = true
+            refusal = nil
+            Task {
+                refusal = await live.setAppearance(accent: accent, theme: theme)
+                sending = false
+            }
         }
     }
 }

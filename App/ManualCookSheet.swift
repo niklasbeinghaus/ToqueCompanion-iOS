@@ -96,6 +96,8 @@ struct ManualCookSheet: View {
     @State private var confirming = false
     @State private var starting = false
     @State private var refusal: String?
+    @Environment(PurchaseModel.self) private var purchase
+    @State private var unlock = UnlockPrompt()
     @Environment(\.dismiss) private var dismiss
 
     init(model: LiveModel) {
@@ -194,6 +196,7 @@ struct ManualCookSheet: View {
                 }
             }
         }
+        .unlockSheet(unlock)
         .preferredColorScheme(.dark)
         .tint(Theme.accent)
     }
@@ -249,9 +252,14 @@ struct ManualCookSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if confirming {
-                Button(starting ? String(localized: "Starting…") : String(localized: "Start cooking")) { start() }
-                    .buttonStyle(PrimaryPill())
-                    .disabled(!canStart)
+                Button(starting ? String(localized: "Starting…") : String(localized: "Start cooking")) {
+                    unlock.command(unlocked: purchase.canCommand) { start() }
+                }
+                .buttonStyle(PrimaryPill())
+                .disabled(!canStart)
+                if !purchase.canCommand, canStart {
+                    LockNote { unlock.presented = true }
+                }
                 Button("Back") { confirming = false }
                     .buttonStyle(TextAction())
                     .disabled(starting)

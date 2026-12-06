@@ -15,6 +15,9 @@ struct LiveView: View {
     @State private var reading: LiveReading?
     @State private var confirmStopRecipe = false
     @State private var confirmStopCooking = false
+    /// The phone's one command gate: `purchase.canCommand`, consulted through `unlock` at every tap that commands.
+    @Environment(PurchaseModel.self) private var purchase
+    @State private var unlock = UnlockPrompt()
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.openURL) private var openURL
 
@@ -117,6 +120,7 @@ struct LiveView: View {
             } message: {
                 Text("The cooking stops on the robot.")
             }
+            .unlockSheet(unlock)
         }
     }
 
@@ -421,7 +425,7 @@ struct LiveView: View {
                 tare: Self.permissionStatus(state.can.tare),
                 tareInFlight: model.tareInFlight,
                 tareRefusal: model.tareRefusal,
-                onTare: { model.tare() })
+                onTare: { unlock.command(unlocked: purchase.canCommand) { model.tare() } })
         }
     }
 
@@ -435,7 +439,7 @@ struct LiveView: View {
                     activity: last,
                     clock: RobotClock(state: state, syncedAt: model.syncedAt),
                     clear: Self.permissionStatus(state.can.clear),
-                    onClear: { model.clearEnded() })
+                    onClear: { unlock.command(unlocked: purchase.canCommand) { model.clearEnded() } })
             }
             if state.job == nil, let suspended = state.suspendedSession {
                 SuspendedRecipeCard(session: suspended)
@@ -474,7 +478,7 @@ struct LiveView: View {
             // While the cooking runs, Pause is the only action. Stop only shows once it is paused.
             if let kind = Self.primaryKind(jobState) {
                 let status = Controls.status(kind, in: state)
-                Button(Self.title(kind)) { model.send(kind) }
+                Button(Self.title(kind)) { unlock.command(unlocked: purchase.canCommand) { model.send(kind) } }
                     .buttonStyle(PrimaryPill())
                     .disabled(!status.enabled)
                 if !status.enabled, let reason = status.reason {
@@ -484,7 +488,7 @@ struct LiveView: View {
             if Self.showsStop(jobState) {
                 // Secondary to Resume, and confirmed before it is sent: a mis-tap cannot cancel a running cooking.
                 let status = Controls.status(.stop, in: state)
-                Button(Self.title(.stop)) { confirmStopCooking = true }
+                Button(Self.title(.stop)) { unlock.command(unlocked: purchase.canCommand) { confirmStopCooking = true } }
                     .buttonStyle(TextAction())
                     .disabled(!status.enabled)
                 if !status.enabled, let reason = status.reason {
@@ -494,7 +498,7 @@ struct LiveView: View {
             if state?.session != nil, !Self.isRunning(jobState) {
                 // Secondary: the whole guided recipe, not only the running step. Shown when nothing runs or it is paused.
                 let status = state.map { Self.permissionStatus($0.can.stopRecipe) } ?? ControlStatus(enabled: false)
-                Button("Stop the recipe") { confirmStopRecipe = true }
+                Button("Stop the recipe") { unlock.command(unlocked: purchase.canCommand) { confirmStopRecipe = true } }
                     .buttonStyle(TextAction())
                     .disabled(!status.enabled)
                 if !status.enabled, let reason = status.reason {
@@ -518,7 +522,24 @@ struct LiveView: View {
             if model.notificationsDenied {
                 notificationsOff
             }
+            if lockedAvailable {
+                // The one explanation of the lock on this screen: a command the robot would take is held back.
+                LockNote { unlock.presented = true }
+            }
         }
+    }
+
+    /// True when the robot would take a command this phone holds back (Pause, Resume, Stop, stop the recipe, Clear,
+    /// Tare) and the purchase is missing. Only then the screen explains the lock, once.
+    private var lockedAvailable: Bool {
+        guard !purchase.canCommand, let state = model.state else { return false }
+        let jobState = state.job?.state ?? ""
+        if let kind = Self.primaryKind(jobState), Controls.status(kind, in: state).enabled { return true }
+        if Self.showsStop(jobState), Controls.status(.stop, in: state).enabled { return true }
+        if state.session != nil, !Self.isRunning(jobState), Self.permissionStatus(state.can.stopRecipe).enabled { return true }
+        if Self.endedOrIdle(state.job), state.last != nil, Self.permissionStatus(state.can.clear).enabled { return true }
+        if Self.weighStep(state.session) != nil, Self.permissionStatus(state.can.tare).enabled { return true }
+        return false
     }
 
     /// The one line for refused notifications, with the way to fix it. Shown only after a refusal.

@@ -19,12 +19,26 @@ settings:
 packages:
   ToqueKit:
     path: ToqueKit
+schemes:
+  ToqueCompanion:
+    build:
+      targets:
+        ToqueCompanion: all
+    run:
+      config: Debug
+      storeKitConfiguration: App/ToqueCompanion.storekit
 targets:
   ToqueCompanion:
     type: application
     platform: iOS
     sources:
-      - App
+      - path: App
+        excludes:
+          - PrivacyInfo.xcprivacy
+          # Local test configuration for the scheme only: it must not ship in the app bundle.
+          - ToqueCompanion.storekit
+      - path: App/PrivacyInfo.xcprivacy
+        buildPhase: resources
       - Shared
     info:
       path: App/Info.plist
@@ -49,8 +63,16 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSSupportsLiveActivities: true
+        # Export compliance, answered once here so App Store Connect does not ask on every upload. The app adds no
+        # encryption of its own: it authenticates to the robot with an HMAC-SHA256 proof computed by Apple's CryptoKit,
+        # talks to the robot over the local network (plain HTTP, allowed for local networking only), and keeps its
+        # pairing in the Keychain. All of that is the operating system's standard cryptography. No proprietary or
+        # non-exempt encryption is included, so the answer is false.
+        ITSAppUsesNonExemptEncryption: false
     entitlements:
       path: App/ToqueCompanion.entitlements
+      properties:
+        com.apple.developer.usernotifications.time-sensitive: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.toque.companion

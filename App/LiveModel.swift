@@ -26,6 +26,8 @@ final class LiveModel {
     /// True once the system has refused notifications: the Live screen shows one line that points to Settings.
     private(set) var notificationsDenied = false
     let pairing: StoredPairing
+    /// The purchase decides whether the Live Activity offers Pause and Resume. Read at each activity update.
+    private let purchase: PurchaseModel
 
     private let client: ToqueClient
     private let follower: StateFollower
@@ -35,8 +37,9 @@ final class LiveModel {
     /// The notification settings are read once per foreground, the first time a job is on screen.
     private var notificationsChecked = false
 
-    init(pairing: StoredPairing, onUnauthorized: @escaping @MainActor () -> Void) {
+    init(pairing: StoredPairing, purchase: PurchaseModel, onUnauthorized: @escaping @MainActor () -> Void) {
         self.pairing = pairing
+        self.purchase = purchase
         self.onUnauthorized = onUnauthorized
         let client = ToqueClient(config: pairing.config)
         self.client = client
@@ -221,17 +224,24 @@ final class LiveModel {
         }
     }
 
+    /// Called when the purchase changed: the card shows or drops its Pause and Resume buttons at once.
+    func refreshActivity() {
+        syncActivity()
+    }
+
     private func syncActivity() {
         let values = state.flatMap { JobActivity.from($0, syncedAt: syncedAt ?? Date()) }
         let hasActivity = !Activity<ToqueActivityAttributes>.activities.isEmpty
         switch ActivityRules.action(current: values, hasLiveActivity: hasActivity) {
         case .start:
             guard let values, let state else { return }
-            startActivity(ToqueActivityAttributes.ContentState(values, wire: state), staleDate: values.endsAt)
+            startActivity(ToqueActivityAttributes.ContentState(values, wire: state, unlocked: purchase.canCommand),
+                          staleDate: values.endsAt)
         case .update:
             guard let values, let state else { return }
             let content = ActivityContent(
-                state: ToqueActivityAttributes.ContentState(values, wire: state), staleDate: values.endsAt)
+                state: ToqueActivityAttributes.ContentState(values, wire: state, unlocked: purchase.canCommand),
+                staleDate: values.endsAt)
             Task { await Self.update(content) }
         case .end:
             Task { await Self.endAll() }

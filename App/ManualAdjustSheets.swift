@@ -11,6 +11,12 @@ enum LiveReading: Identifiable {
 /// and `can.adjust`. Returns why a change cannot be sent now, in words, or nil when it can. The robot checks again.
 @MainActor
 enum AdjustGate {
+    /// The lock is explained on a reading sheet only when the robot would allow the change: otherwise the robot's
+    /// own reason is the line that matters.
+    static func showsLock(_ model: LiveModel, _ purchase: PurchaseModel) -> Bool {
+        !purchase.canCommand && blockedReason(model) == nil
+    }
+
     static func blockedReason(_ model: LiveModel) -> String? {
         guard model.reachable else { return String(localized: "The robot is out of reach") }
         guard let state = model.state else { return String(localized: "Waiting for the robot") }
@@ -112,6 +118,8 @@ struct TimeAdjustSheet: View {
     @State private var refusal: String?
     @State private var working = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(PurchaseModel.self) private var purchase
+    @State private var unlock = UnlockPrompt()
 
     init(model: LiveModel) {
         self.model = model
@@ -165,23 +173,29 @@ struct TimeAdjustSheet: View {
             }
             .foregroundStyle(Theme.secondary)
         } actions: {
-            Button(working ? String(localized: "Applying…") : String(localized: "Apply")) { apply() }
+            Button(working ? String(localized: "Applying…") : String(localized: "Apply")) {
+                unlock.command(unlocked: purchase.canCommand) { apply() }
+            }
                 .buttonStyle(PrimaryPill())
                 .disabled(!canApply)
             if !canApply, blocked == nil, !changed {
                 ReasonLine(text: String(localized: "Change a setting first."))
             }
+            if AdjustGate.showsLock(model, purchase) {
+                LockNote { unlock.presented = true }
+            }
             Button("Close") { dismiss() }
                 .buttonStyle(TextAction())
                 .disabled(working)
         }
+        .unlockSheet(unlock)
     }
 
     private func quickButton(minutes: Int) -> some View {
         let add = minutes * ManualRules.minuteMs
         let allowed = canAdd(add)
         return Button(minutes == 1 ? String(localized: "+1 min") : String(localized: "+5 min")) {
-            addTime(add)
+            unlock.command(unlocked: purchase.canCommand) { addTime(add) }
         }
         .font(.body.weight(.semibold))
         .foregroundStyle(allowed ? Theme.text : Theme.secondary)
@@ -234,6 +248,8 @@ struct TemperatureAdjustSheet: View {
     @State private var refusal: String?
     @State private var working = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(PurchaseModel.self) private var purchase
+    @State private var unlock = UnlockPrompt()
 
     init(model: LiveModel) {
         self.model = model
@@ -281,16 +297,22 @@ struct TemperatureAdjustSheet: View {
             }
             .foregroundStyle(Theme.secondary)
         } actions: {
-            Button(working ? String(localized: "Applying…") : String(localized: "Apply")) { apply() }
+            Button(working ? String(localized: "Applying…") : String(localized: "Apply")) {
+                unlock.command(unlocked: purchase.canCommand) { apply() }
+            }
                 .buttonStyle(PrimaryPill())
                 .disabled(!canApply)
             if !canApply, blocked == nil, !changed {
                 ReasonLine(text: String(localized: "Change a setting first."))
             }
+            if AdjustGate.showsLock(model, purchase) {
+                LockNote { unlock.presented = true }
+            }
             Button("Close") { dismiss() }
                 .buttonStyle(TextAction())
                 .disabled(working)
         }
+        .unlockSheet(unlock)
     }
 
     private func apply() {
@@ -319,6 +341,8 @@ struct SpeedAdjustSheet: View {
     @State private var refusal: String?
     @State private var working = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(PurchaseModel.self) private var purchase
+    @State private var unlock = UnlockPrompt()
 
     init(model: LiveModel) {
         self.model = model
@@ -390,16 +414,22 @@ struct SpeedAdjustSheet: View {
             }
             .foregroundStyle(Theme.secondary)
         } actions: {
-            Button(working ? String(localized: "Applying…") : String(localized: "Apply")) { apply() }
+            Button(working ? String(localized: "Applying…") : String(localized: "Apply")) {
+                unlock.command(unlocked: purchase.canCommand) { apply() }
+            }
                 .buttonStyle(PrimaryPill())
                 .disabled(!canApply)
             if !canApply, blocked == nil, !changed {
                 ReasonLine(text: String(localized: "Change a setting first."))
             }
+            if AdjustGate.showsLock(model, purchase) {
+                LockNote { unlock.presented = true }
+            }
             Button("Close") { dismiss() }
                 .buttonStyle(TextAction())
                 .disabled(working)
         }
+        .unlockSheet(unlock)
     }
 
     private func apply() {
@@ -427,6 +457,8 @@ struct SpeedAdjustSheet: View {
 struct ScaleSheet: View {
     let model: LiveModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(PurchaseModel.self) private var purchase
+    @State private var unlock = UnlockPrompt()
     @ScaledMetric(relativeTo: .largeTitle) private var readingSize: CGFloat = 64
 
     private var weightText: String {
@@ -526,13 +558,17 @@ struct ScaleSheet: View {
             }
         } actions: {
             Button(model.tareInFlight ? String(localized: "Taring…") : String(localized: "Tare")) {
-                model.tare()
+                unlock.command(unlocked: purchase.canCommand) { model.tare() }
             }
             .buttonStyle(PrimaryPill())
             .disabled(!tareAllowed)
+            if !purchase.canCommand, tareAllowed {
+                LockNote { unlock.presented = true }
+            }
             Button("Close") { dismiss() }
                 .buttonStyle(TextAction())
         }
+        .unlockSheet(unlock)
     }
 }
 

@@ -1,0 +1,50 @@
+{
+  "identifier" : "C2A1E7B0-5F3D-4B8A-9E61-7D0C2B5A1F42",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "6749302011",
+      "localizations" : [
+        {
+          "description" : "Lets this phone pause, resume, stop and adjust the robot's cooking. Watching the robot stays free.",
+          "displayName" : "Toque Companion unlock",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Erlaubt diesem Telefon, das Kochen am Roboter zu pausieren, fortzusetzen, zu stoppen und anzupassen. Das Zusehen bleibt kostenlos.",
+          "displayName" : "Toque Companion Freischaltung",
+          "locale" : "de_DE"
+        },
+        {
+          "description" : "Permet à ce téléphone de mettre en pause, reprendre, arrêter et régler la cuisson du robot. Le suivi reste gratuit.",
+          "displayName" : "Déblocage Toque Companion",
+          "locale" : "fr_FR"
+        }
+      ],
+      "productID" : "app.toque.companion.unlock",
+      "referenceName" : "Toque Companion unlock",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6749302000",
+    "_developerTeamID" : "84466DRA78",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "de_DE",
+    "_storefrontID" : "500028",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

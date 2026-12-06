@@ -415,6 +415,29 @@
         }
       }
     },
+    "About and legal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About and legal"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Info und Rechtliches"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À propos et mentions légales"
+          }
+        }
+      }
+    },
     "Above speed %@, the time is at most %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -1634,6 +1657,29 @@
         }
       }
     },
+    "Counter mode: if this phone cannot recognise speech for your language on the phone, Apple's speech service processes what you say. The privacy policy explains this.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counter mode: if this phone cannot recognise speech for your language on the phone, Apple's speech service processes what you say. The privacy policy explains this."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zählermodus: Kann dieses Telefon deine Sprache nicht auf dem Gerät erkennen, verarbeitet Apples Spracherkennung, was du sagst. Die Datenschutzerklärung erklärt das."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode comptoir : si ce téléphone ne peut pas reconnaître votre langue sur l'appareil, le service de reconnaissance vocale d'Apple traite ce que vous dites. La politique de confidentialité l'explique."
+          }
+        }
+      }
+    },
     "Cream": {
       "extractionState": "manual",
       "localizations": {
@@ -1699,6 +1745,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diagnostic"
+          }
+        }
+      }
+    },
+    "Disclaimer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disclaimer"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinweis"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avertissement"
           }
         }
       }
@@ -2393,6 +2462,29 @@
         }
       }
     },
+    "Links": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liens"
+          }
+        }
+      }
+    },
     "Listening": {
       "extractionState": "manual",
       "localizations": {
@@ -2922,6 +3014,29 @@
         }
       }
     },
+    "Not affiliated with, endorsed or supported by Lidl, Silpion or Monsieur Cuisine.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not affiliated with, endorsed or supported by Lidl, Silpion or Monsieur Cuisine."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verbunden mit Lidl, Silpion oder Monsieur Cuisine und nicht von ihnen empfohlen oder unterstützt."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non affilié à Lidl, Silpion ou Monsieur Cuisine, et non approuvé ni pris en charge par eux."
+          }
+        }
+      }
+    },
     "Not allowed right now": {
       "extractionState": "manual",
       "localizations": {
@@ -3309,6 +3424,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouvrez une recette et touchez « Ajouter les ingrédients à la liste de courses ». Les lignes de chaque recette restent ensemble, avec les mots et les unités du robot : les lignes de recettes différentes ne sont jamais additionnées ni converties. Ajouter une recette à nouveau remplace ses lignes et retire leurs coches."
+          }
+        }
+      }
+    },
+    "Opens in the browser": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens in the browser"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet im Browser"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre le navigateur"
           }
         }
       }
@@ -3796,6 +3934,52 @@
         }
       }
     },
+    "Privacy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenschutz"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confidentialité"
+          }
+        }
+      }
+    },
+    "Privacy policy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy policy"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenschutzerklärung"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Politique de confidentialité"
+          }
+        }
+      }
+    },
     "Program": {
       "extractionState": "manual",
       "localizations": {
@@ -3838,6 +4022,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Programmes"
+          }
+        }
+      }
+    },
+    "Project on GitHub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Project on GitHub"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt auf GitHub"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projet sur GitHub"
           }
         }
       }
@@ -4486,6 +4693,29 @@
         }
       }
     },
+    "Robot app version": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Robot app version"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App-Version des Roboters"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version de l'app du robot"
+          }
+        }
+      }
+    },
     "Robot fault": {
       "extractionState": "manual",
       "localizations": {
@@ -4735,6 +4965,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "En cours"
+          }
+        }
+      }
+    },
+    "Safety": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safety"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sicherheit"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sécurité"
           }
         }
       }
@@ -6050,6 +6303,29 @@
         }
       }
     },
+    "Support": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Support"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilfe"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistance"
+          }
+        }
+      }
+    },
     "Tap a reading to change it.": {
       "extractionState": "manual",
       "localizations": {
@@ -6966,6 +7242,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le robot a déjà 8 téléphones. Retirez-en un sur le robot."
+          }
+        }
+      }
+    },
+    "The robot can refuse this phone at any time. Forgetting the robot in Settings stops this phone from following it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The robot can refuse this phone at any time. Forgetting the robot in Settings stops this phone from following it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter kann dieses Telefon jederzeit abweisen. Wenn du den Roboter in den Einstellungen vergisst, folgt dieses Telefon ihm nicht mehr."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot peut refuser ce téléphone à tout moment. Si vous oubliez le robot dans les Réglages, ce téléphone ne le suit plus."
           }
         }
       }
@@ -8189,6 +8488,29 @@
         }
       }
     },
+    "Toque Companion collects nothing: there is no account, no analytics and no tracking, and the app sends nothing to its developer. The pairing token stays on this phone in the Keychain, and the app talks only to your own robot on your home network.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque Companion collects nothing: there is no account, no analytics and no tracking, and the app sends nothing to its developer. The pairing token is kept in this phone's Keychain and sent only to your own robot, and only on your home network."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque Companion sammelt nichts: Es gibt kein Konto, keine Analyse und kein Tracking, und die App sendet nichts an ihren Entwickler. Das Kopplungs-Token wird im Schlüsselbund dieses Telefons gespeichert und nur an deinen eigenen Roboter gesendet, und zwar nur im Heimnetz."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque Companion ne collecte rien : pas de compte, pas d'analyse et pas de suivi, et l'application n'envoie rien à son développeur. Le jeton d'association est gardé dans le trousseau de ce téléphone et envoyé seulement à votre propre robot, et seulement sur votre réseau domestique."
+          }
+        }
+      }
+    },
     "Toque Companion diagnostics": {
       "extractionState": "manual",
       "localizations": {
@@ -8231,6 +8553,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toque Companion affiche ici ce que votre robot cuisine. Associez-le une fois, il reste ensuite synchronisé."
+          }
+        }
+      }
+    },
+    "Toque Companion starts, pauses and changes cooking on your robot. The robot heats food and turns a blade. The robot's own safety rules always win: if it refuses a command, the app cannot override that. Keep hands and utensils away from the blade while it runs.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque Companion starts, pauses and changes cooking on your robot. The robot heats food and turns a blade. The robot's own safety rules always win: if it refuses a command, the app cannot override that. Keep hands and utensils away from the blade while it runs."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque Companion startet, pausiert und ändert das Kochen auf deinem Roboter. Der Roboter erhitzt Speisen und dreht ein Messer. Die Sicherheitsregeln des Roboters gelten immer vorrangig: Lehnt er einen Befehl ab, kann die App das nicht aufheben. Halte Hände und Küchenutensilien vom Messer fern, solange es läuft."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque Companion lance, met en pause et modifie la cuisson sur votre robot. Le robot chauffe les aliments et fait tourner une lame. Les règles de sécurité du robot priment toujours : s'il refuse une commande, l'application ne peut pas la forcer. Gardez vos mains et vos ustensiles à distance de la lame pendant qu'elle tourne."
+          }
+        }
+      }
+    },
+    "Toque on the robot": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque on the robot"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque auf dem Roboter"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque sur le robot"
           }
         }
       }
@@ -9013,6 +9381,443 @@
           "stringUnit": {
             "state": "translated",
             "value": "avec le fouet"
+          }
+        }
+      }
+    },
+    "The App Store could not be reached. Try again later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The App Store could not be reached. Try again later."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der App Store ist gerade nicht erreichbar. Versuche es später noch einmal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'App Store est injoignable pour le moment. Réessayez plus tard."
+          }
+        }
+      }
+    },
+    "The purchase could not be verified. Nothing was charged to you.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The purchase could not be verified. Nothing was charged to you."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kauf konnte nicht bestätigt werden. Dir wurde nichts berechnet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'achat n'a pas pu être vérifié. Aucun montant ne vous a été débité."
+          }
+        }
+      }
+    },
+    "The purchase is waiting for approval. It unlocks once it goes through.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The purchase is waiting for approval. It unlocks once it goes through."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kauf wartet auf Freigabe. Die Freischaltung folgt, sobald er durchgeht."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'achat attend une approbation. Le déblocage aura lieu dès qu'il sera validé."
+          }
+        }
+      }
+    },
+    "The purchase did not go through.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The purchase did not go through."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kauf ist nicht zustande gekommen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'achat n'a pas abouti."
+          }
+        }
+      }
+    },
+    "No purchase to restore was found for this Apple ID.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No purchase to restore was found for this Apple ID."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diese Apple-ID wurde kein Kauf zum Wiederherstellen gefunden."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun achat à restaurer n'a été trouvé pour cet identifiant Apple."
+          }
+        }
+      }
+    },
+    "Unlock to control the robot": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock to control the robot"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Steuern des Roboters freischalten"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Débloquez pour commander le robot"
+          }
+        }
+      }
+    },
+    "Watching the robot stays free. Pausing, resuming, stopping, cooking by hand, adjusting, tare and sending recipes from this phone need one purchase. It is paid once: no subscription, no trial.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watching the robot stays free. Pausing, resuming, stopping, cooking by hand, adjusting, tare and sending recipes from this phone need one purchase. It is paid once: no subscription, no trial."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusehen bleibt kostenlos. Pausieren, Fortsetzen, Stoppen, Handkochen, Anpassen, Tara und das Senden von Rezepten vom Telefon brauchen einen einzigen Kauf. Du zahlst einmal: kein Abo, keine Testphase."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le suivi reste gratuit. Mettre en pause, reprendre, arrêter, cuisiner à la main, régler, tarer et envoyer des recettes depuis ce téléphone nécessitent un seul achat. Vous payez une fois : pas d'abonnement, pas d'essai."
+          }
+        }
+      }
+    },
+    "Restore purchase": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore purchase"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kauf wiederherstellen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer l'achat"
+          }
+        }
+      }
+    },
+    "Not now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not now"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht jetzt"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas maintenant"
+          }
+        }
+      }
+    },
+    "Unlock": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freischalten"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Débloquer"
+          }
+        }
+      }
+    },
+    "Unlock for %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock for %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für %@ freischalten"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Débloquer pour %@"
+          }
+        }
+      }
+    },
+    "Controlling the robot from this phone is locked.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlling the robot from this phone is locked."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Steuern des Roboters von diesem Telefon ist gesperrt."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le contrôle du robot depuis ce téléphone est verrouillé."
+          }
+        }
+      }
+    },
+    "Unlocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlocked"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freigeschaltet"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Débloqué"
+          }
+        }
+      }
+    },
+    "Restore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederherstellen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer"
+          }
+        }
+      }
+    },
+    "Watching the robot is free. Controlling it from this phone is one purchase, paid once: no subscription, no trial.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watching the robot is free. Controlling it from this phone is one purchase, paid once: no subscription, no trial."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusehen ist kostenlos. Das Steuern vom Telefon ist ein einziger Kauf, einmal bezahlt: kein Abo, keine Testphase."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le suivi est gratuit. Le contrôle depuis ce téléphone est un seul achat, payé une fois : pas d'abonnement, pas d'essai."
+          }
+        }
+      }
+    },
+    "Toque Companion is not unlocked yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque Companion is not unlocked yet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque Companion ist noch nicht freigeschaltet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque Companion n'est pas encore débloqué."
+          }
+        }
+      }
+    },
+    "Have a code? Redeem it": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Have a code? Redeem it"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code vorhanden? Jetzt einlösen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez un code ? Utilisez-le"
+          }
+        }
+      }
+    },
+    "Redeem a code": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redeem a code"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code einlösen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser un code"
+          }
+        }
+      }
+    },
+    "The code could not be redeemed. Try again later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The code could not be redeemed. Try again later."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Code konnte nicht eingelöst werden. Versuche es später noch einmal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le code n'a pas pu être utilisé. Réessayez plus tard."
           }
         }
       }

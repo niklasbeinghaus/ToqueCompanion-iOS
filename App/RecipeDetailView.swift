@@ -15,6 +15,8 @@ struct RecipeDetailView: View {
     @State private var busy = false
     @State private var addedToList = false
     @Environment(ShoppingListStore.self) private var shopping
+    @Environment(PurchaseModel.self) private var purchase
+    @State private var unlock = UnlockPrompt()
     /// The recipe the robot shows as waiting (from the live model), nil when none.
     let waitingRecipeId: String?
 
@@ -68,6 +70,7 @@ struct RecipeDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(Theme.background, for: .navigationBar)
         .task { await load() }
+        .unlockSheet(unlock)
     }
 
     // MARK: Parts
@@ -227,16 +230,19 @@ struct RecipeDetailView: View {
             }
             if waiting {
                 Button("Remove from the robot") {
-                    Task { await withdraw() }
+                    unlock.command(unlocked: purchase.canCommand) { Task { await withdraw() } }
                 }
                 .buttonStyle(TextAction())
                 .disabled(busy)
             } else {
                 Button("Send to the robot") {
-                    Task { await send(d) }
+                    unlock.command(unlocked: purchase.canCommand) { Task { await send(d) } }
                 }
                 .buttonStyle(PrimaryPill())
                 .disabled(busy)
+            }
+            if !purchase.canCommand {
+                LockNote { unlock.presented = true }
             }
             if let refusal {
                 Text(refusal)

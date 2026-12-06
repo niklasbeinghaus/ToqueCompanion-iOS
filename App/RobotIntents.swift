@@ -29,6 +29,12 @@ enum RobotIntentRunner {
         }
     }
 
+    /// A command the phone sends to the robot. Locked, nothing is sent and the answer says so.
+    static func command(_ action: @escaping @Sendable (ToqueClient) async throws -> String) async -> String {
+        guard await CommandEntitlement.isUnlocked() else { return CommandEntitlement.lockedSentence }
+        return await say(action)
+    }
+
     /// The call races a sleep. The loser is cancelled; a timeout reads as an unanswered robot.
     private static func withDeadline(_ operation: @escaping @Sendable () async throws -> String) async throws -> String {
         try await withThrowingTaskGroup(of: String.self) { group in
@@ -74,7 +80,7 @@ struct PauseRobot: AppIntent {
     static let openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let sentence = await RobotIntentRunner.say { client in
+        let sentence = await RobotIntentRunner.command { client in
             _ = try await client.pause()
             return UIText.text("Robot paused.").localized
         }
@@ -88,7 +94,7 @@ struct ResumeRobot: AppIntent {
     static let openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let sentence = await RobotIntentRunner.say { client in
+        let sentence = await RobotIntentRunner.command { client in
             _ = try await client.resume()
             return UIText.text("Robot resumed.").localized
         }
@@ -102,7 +108,7 @@ struct StopRobot: AppIntent {
     static let openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let sentence = await RobotIntentRunner.say { client in
+        let sentence = await RobotIntentRunner.command { client in
             _ = try await client.stop()
             return UIText.text("Robot stopped.").localized
         }

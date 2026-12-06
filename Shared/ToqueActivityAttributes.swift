@@ -34,7 +34,8 @@ public struct ToqueActivityAttributes: ActivityAttributes {
         /// Set when the Pause or Resume button was refused; shown until the next sync.
         public var notice: String?
 
-        public init(_ values: JobActivity, wire: StateWire, notice: String? = nil) {
+        /// `unlocked` is `CommandEntitlement.isUnlocked()`: while locked the card offers no Pause or Resume at all.
+        public init(_ values: JobActivity, wire: StateWire, unlocked: Bool, notice: String? = nil) {
             title = Self.nonEmpty(wire.session?.title)
             kindLabel = values.kind.localized
             stepLabel = values.stepLabel
@@ -49,8 +50,8 @@ public struct ToqueActivityAttributes: ActivityAttributes {
             weightG = values.weightG
             prompt = RobotText.waiting(wire.session?.waitingFor ?? "nothing", language: wire.robot.language)?.localized
             pauseReason = wire.job?.pause?.reason ?? ""
-            canPause = wire.can.pause.allowed
-            canResume = wire.can.resume.allowed
+            canPause = unlocked && wire.can.pause.allowed
+            canResume = unlocked && wire.can.resume.allowed
             self.notice = notice
         }
 

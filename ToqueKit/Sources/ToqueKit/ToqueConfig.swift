@@ -5,7 +5,9 @@ import Foundation
 public struct ToqueConfig: Codable, Equatable, Sendable {
     public static let defaultPort = 8088
 
-    /// IPv4 literal on the LAN (a hostname also works, but the proof then checks the text it was given).
+    /// IPv4 literal on the LAN. A hostname does **not** work: the robot refuses a `Host` header that is a
+    /// domain name (anti-DNS-rebinding, `CompanionApi.hostAllowed`), so a VPN must expose an IP, e.g. a
+    /// Tailscale `100.x` address rather than its MagicDNS name. The proof is computed over this same text.
     public var host: String
     public var port: Int
     public var token: String?

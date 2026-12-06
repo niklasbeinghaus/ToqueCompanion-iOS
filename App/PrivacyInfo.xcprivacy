@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Toque Companion does not track the user, and it sends nothing to its developer or to any third party. -->
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<!-- No data is collected: no account, no analytics, no crash reporting, no ads. The pairing token stays in the Keychain on this phone. -->
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<!-- Checked by grep over App/, Shared/, Widget/ and ToqueKit/Sources: no required-reason API is used (no UserDefaults,
+	     no file timestamps, no systemUptime, no disk-space query, no boot-time or active-keyboard query). The app stores its
+	     pairing in the Keychain (not a required-reason API), its shopping list in Application Support and recipe pictures in Caches.
+	     Add an entry here only if a new call to one of those APIs is written. -->
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array/>
+</dict>
+</plist>

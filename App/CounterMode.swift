@@ -290,17 +290,17 @@ final class CounterMode {
     private func act(_ command: VoiceCommand) async -> String {
         switch command {
         case .pause:
-            return await RobotIntentRunner.say { client in
+            return await RobotIntentRunner.command { client in
                 _ = try await client.pause()
                 return UIText.text("Robot paused.").localized
             }
         case .resume:
-            return await RobotIntentRunner.say { client in
+            return await RobotIntentRunner.command { client in
                 _ = try await client.resume()
                 return UIText.text("Robot resumed.").localized
             }
         default:
-            return await RobotIntentRunner.say { client in
+            return await RobotIntentRunner.command { client in
                 _ = try await client.stop()
                 return UIText.text("Robot stopped.").localized
             }

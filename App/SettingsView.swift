@@ -8,6 +8,7 @@ struct SettingsView: View {
     @State private var nameDraft: String?
     @State private var renaming = false
     @State private var renameRefusal: String?
+    @State private var unlock = UnlockPrompt()
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -84,6 +85,39 @@ struct SettingsView: View {
                         Text("Removes the pairing from this phone. The robot keeps this phone listed until it is removed there.")
                     }
                 }
+                Section {
+                    if model.purchase.unlocked {
+                        LabeledContent("Unlock") { Text("Unlocked") }
+                    } else {
+                        Button {
+                            unlock.presented = true
+                        } label: {
+                            LabeledContent("Unlock") { Text(model.purchase.product?.displayPrice ?? "") }
+                        }
+                    }
+                    if !model.purchase.unlocked {
+                        Button("Redeem a code") {
+                            Task { await model.purchase.redeemCode() }
+                        }
+                        .disabled(model.purchase.purchasing)
+                    }
+                    Button("Restore") {
+                        Task { await model.purchase.restore() }
+                    }
+                    .disabled(model.purchase.purchasing)
+                    if !model.purchase.unlocked, let message = model.purchase.message {
+                        Text(message).foregroundStyle(Theme.alert)
+                    }
+                } footer: {
+                    Text("Watching the robot is free. Controlling it from this phone is one purchase, paid once: no subscription, no trial.")
+                }
+                Section {
+                    NavigationLink {
+                        AboutView(live: model.live)
+                    } label: {
+                        Text("About and legal")
+                    }
+                }
                 if let error = model.storeError {
                     Section { Text(error).foregroundStyle(Theme.alert) }
                 }
@@ -101,6 +135,7 @@ struct SettingsView: View {
             } message: {
                 Text("This phone stops following the robot and forgets the pairing. The robot's recipes, settings and activity log stay as they are, and the robot still lists this phone until you remove it there. Your shopping list stays on this phone.")
             }
+            .unlockSheet(unlock)
         }
         .preferredColorScheme(.dark)
     }
@@ -130,6 +165,11 @@ struct SettingsView: View {
     }
 
     private func saveName() {
+        guard canSaveName else { return }
+        unlock.command(unlocked: model.purchase.canCommand) { sendName() }
+    }
+
+    private func sendName() {
         guard canSaveName, let live = model.live else { return }
         let name = phoneNameText.trimmingCharacters(in: .whitespacesAndNewlines)
         renaming = true
