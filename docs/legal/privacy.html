@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Privacy policy · Toque Companion</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<style>
+  :root { color-scheme: light dark; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    padding: 24px 20px 48px;
+    background: Canvas;
+    color: CanvasText;
+    font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui, sans-serif;
+  }
+  main { max-width: 40rem; margin: 0 auto; }
+  h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 .5rem; }
+  h2 { font-size: 1.2rem; margin: 2rem 0 .5rem; }
+  p, li { margin: 0 0 .75rem; }
+  ul { padding-left: 1.25rem; }
+  a { color: LinkText; }
+  a:focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+  .muted { color: GrayText; }
+  .todo { font-weight: 600; }
+  nav { margin: 1.5rem 0 0; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+  footer { margin-top: 2.5rem; color: GrayText; font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="index.html">Toque Companion</a> · <a href="support.html">Support</a></p>
+  <h1>Privacy policy</h1>
+  <p class="muted">Effective 6 December 2026. This page is the current version. When it changes, the new version replaces this one at the same address and the date above changes.</p>
+
+  <p>Toque Companion is an iPhone app that works with the Toque software on a Monsieur Cuisine kitchen robot. This policy says what the app stores, what it sends, and how to remove it. It is written for the app as it is, not for a general service.</p>
+
+  <h2>No account, no analytics, no tracking</h2>
+  <p>The app has no account and no sign-in. It contains no analytics, no advertising and no tracking, and it does not use the advertising identifier. The developer runs no server for the app and receives nothing from it. The app does not show ads and does not collect data for anyone.</p>
+
+  <h2>What is stored on your iPhone</h2>
+  <ul>
+    <li><strong>Pairing.</strong> The address of your robot on your home network, its port, the robot's identifier, the identifier and name of this phone as the robot knows them, and the access token that proves this phone was paired. These are stored in the iOS Keychain, not in a file the app can share.</li>
+    <li><strong>Shopping list.</strong> The lines you add from recipes, and which lines you have ticked. It is a file in the app's own Application Support folder.</li>
+    <li><strong>Recipe pictures.</strong> Pictures the robot sends for its recipes are kept in the app's cache folder, so they show again without a new download. iOS may clear that cache at any time.</li>
+    <li><strong>Notifications and Live Activities.</strong> Reminders for the end of a step and the cooking progress shown on the Lock Screen are created on this phone by the system. Nothing about them is sent anywhere.</li>
+  </ul>
+  <p>The app does not store your photos, your camera pictures, your contacts, your location or your voice recordings. Scanning the pairing code reads the camera image only while the scanner is open and keeps no picture.</p>
+
+  <h2>What is stored on your robot</h2>
+  <p>The robot keeps the list of phones it accepts. When you pair this phone, the robot stores the phone's name and identifier there, and the robot shows the name you give this phone. The robot's own recipes, settings and activity log belong to the robot. The app reads them and can change some of them, as the robot's screen can. This policy does not cover what the Toque software on the robot does with its own data; see the robot project linked from the app.</p>
+
+  <h2>What the app sends, and to whom</h2>
+  <ul>
+    <li>The app sends requests to <strong>your own robot's address on your home network</strong>: to read its state, to send commands you choose, and to load recipe pictures. The app does not send anything to the internet on its own.</li>
+    <li>Before it sends the pairing token, the app checks with a keyed hash that the address answers as your robot. The token is then sent to that robot as a bearer token, over plain HTTP on your home network. It is not sent to anyone else. The app works on your home network only.</li>
+    <li><strong>Counter mode (spoken questions).</strong> While the app is open and you turn Counter mode on, the microphone listens for your question. Where iOS can recognise your language on this iPhone, the words are recognised on the phone. Where it cannot, Apple's speech service receives the audio. Apple handles that under its own privacy policy. The app never listens in the background.</li>
+    <li>The app does not contact Lidl, Silpion, Monsieur Cuisine, GitHub or any other service. Pages you open from the app, such as this one, are opened in your browser, and your browser applies its own policy.</li>
+  </ul>
+
+  <h2>Deleting your data</h2>
+  <ul>
+    <li><strong>Forget this robot</strong> (Settings): removes the pairing from this phone's Keychain. The robot keeps this phone in its list until you remove it on the robot, under its own Phone settings.</li>
+    <li><strong>Clear the list</strong> (Shopping list): removes the lines from the shopping list.</li>
+    <li><strong>Deleting the app</strong> removes its files, its cache and its notifications. iOS can keep Keychain items after an app is deleted, so forget the robot in the app first, then delete the app.</li>
+    <li>Recipe pictures in the cache are removed by iOS, or when you delete the app. Forgetting the robot does not clear them at once.</li>
+  </ul>
+  <p>The pairing can also be part of an iPhone backup, to iCloud or to a computer, because iOS includes Keychain items in backups. Forget the robot before you make a backup you plan to keep, or delete the backup.</p>
+
+  <h2>Children</h2>
+  <p>The app is not made for children and does not ask for any personal information from anyone.</p>
+
+  <h2>Contact</h2>
+  <p>The controller responsible for this app and for this policy is:</p>
+  <address>
+    Niklas Beinghaus Digitale Produkte Einzelunternehmen<br>
+    Allmendstr. 1<br>
+    79822 Titisee-Neustadt<br>
+    Germany<br>
+    <a href="mailto:niklas@being.haus">niklas@being.haus</a>
+  </address>
+  <p>For questions about this policy or your data, write to
+  <a href="mailto:niklas@being.haus">niklas@being.haus</a>, or open an issue at
+  <a href="https://github.com/niklasbeinghaus/ToqueCompanion-iOS/issues">github.com/niklasbeinghaus/ToqueCompanion-iOS/issues</a>.</p>
+  <p class="muted">Do not post your home address or your Wi-Fi details in a public issue; the support page explains what to include.</p>
+
+  <h2>Changes to this policy</h2>
+  <p>This policy can change, for example when the app gets a new feature that needs different data. The current version is always at <a href="privacy.html">privacy.html</a> on this site, and the app links to it from its About and legal screen. The date at the top shows when it last changed.</p>
+
+  <footer>
+    <nav aria-label="Pages">
+      <a href="index.html">About the app</a>
+      <a href="support.html">Support</a>
+    </nav>
+  </footer>
+</main>
+</body>
+</html>
