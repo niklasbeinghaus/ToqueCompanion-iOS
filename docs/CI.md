@@ -6,7 +6,7 @@ workflow imports them into a temporary keychain for the job and deletes that key
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `ci.yml` | PR, push to `main` | XcodeGen, `swift test` in `ToqueKit` (169 tests), unsigned simulator build. No secrets. |
+| `ci.yml` | PR, push to `main` | XcodeGen, `swift test` in `ToqueKit` (180 tests), unsigned simulator build. No secrets. |
 | `beta.yml` | `workflow_dispatch`, tag `v*` | Checks secrets, `fastlane test`, imports signing, `fastlane beta` (TestFlight) |
 | `release.yml` | `workflow_dispatch` with `version` (X.Y.Z) | Checks secrets, `fastlane test`, imports signing, `fastlane release` (App Store Connect, **not submitted**) |
 
@@ -189,7 +189,8 @@ your machine and commit the result.
 
 ## 6. App Store metadata (`fastlane/metadata/`)
 
-The folder tree is in place, with `TODO` in every text file. Copy is not written in this repo.
+German and English copy is written and lives in `fastlane/metadata`; it is uploaded to App Store Connect
+with the API rather than by hand. `fastlane release` still refuses to run while any `TODO` is left.
 `fastlane release` **refuses to run while any `TODO` is left** (except the two empty demo files). Fill in:
 
 - `copyright.txt`, `primary_category.txt` (an App Store category ID, e.g. `FOOD_AND_DRINK`)
@@ -198,13 +199,14 @@ The folder tree is in place, with `TODO` in every text file. Copy is not written
 - `review_information/`: contact fields for App Review; `notes.txt` explains the robot requirement;
   `demo_user.txt` / `demo_password.txt` stay empty until a demo mode exists.
 
-The product plan (§7) rules out the names *Monsieur Cuisine* and *Lidl* in name, subtitle, keywords and icon.
+The product plan rules out the names *Monsieur Cuisine* and *Lidl* in the app name, subtitle, keywords and icon;
+the description may name the robot as a compatibility fact, with the non-affiliation sentence.
 
 ## 7. What this cannot do yet
 
 - **The app talks only to a robot on the user's own LAN.** Without that robot the app does nothing useful.
   **TestFlight testers and App Review reviewers cannot test it** unless they own a Monsieur Cuisine Connect.
-- A reviewer needs a **demo mode** (plan §7) before any external TestFlight group or App Store submission.
+- A reviewer needs a **demo mode** to review anything at all; it ships in the app as *Try a demo cook*.
   It is not built. Until then, `demo_user`/`demo_password` stay empty and the notes must say the app
   needs the user's own robot, which will likely get the build rejected.
 - **Internal TestFlight only** is possible now: testers you add in App Store Connect who own the robot.
@@ -225,7 +227,7 @@ The product plan (§7) rules out the names *Monsieur Cuisine* and *Lidl* in name
 - `ci.yml` and the `fastlane test` lane are ready to run; they need no secrets.
 - The workflows select `Xcode 27.2` if the runner image has it, otherwise they print a warning and use
   the default Xcode. If the default is too old for this project, the build fails there.
-- Not verified on a real macOS runner yet: the keychain import, the profile UUID extraction and the gym
+- Verified on a real macOS runner: the keychain import, the profile UUID extraction, the manual export, the
   export. The first `beta` run is the test. The cleanup step runs even when an earlier step failed.
 
 ## Family Sharing (App Store Connect, not CI)

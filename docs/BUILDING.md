@@ -27,7 +27,7 @@ The Xcode project is not in git. `project.yml` is the source of truth and `xcode
 | `ToqueCompanionWidget` | app extension | `app.toque.companion.widget` | `Widget/`, `Shared/` | The Live Activity for a running cook (Lock Screen and Dynamic Island). `SKIP_INSTALL: YES`, embedded by the app. |
 | `ToqueKit` | local Swift package | none | `ToqueKit/` | Protocol client, pairing, request signing, recipe and journal models. Its tests are `swift test` in that folder. |
 
-The app target has no unit test target. The 169 tests are in `ToqueKit/Tests/ToqueKitTests`, and they run
+The app target has no unit test target. The 180 tests are in `ToqueKit/Tests/ToqueKitTests`, and they run
 without a device or a simulator.
 
 Two things are shared between app and widget: `Shared/` (the Live Activity attributes, the two Live
@@ -68,7 +68,8 @@ Two more places hold the owner's values, and a fork should change them too:
 
 - `App/AboutView.swift` (`LegalLinks`) links the privacy policy, the support page and the project to the
   owner's GitHub Pages and repository. A fork that ships those links publishes them as its own.
-- `docs/legal/privacy.html` and `support.html` name the owner, the owner's repository and a contact address
+- `docs/legal/privacy.html`, `support.html` and `impressum.html` name the owner, the repository and the
+  contact address; if you fork this app, those pages and `App/AboutView.swift` are yours to replace
   that has to be filled in before any submission.
 
 ## Signing: free team or paid team

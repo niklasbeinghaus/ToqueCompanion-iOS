@@ -1,0 +1,106 @@
+name: Bug report
+description: Something in Toque Companion does not work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before you post: do not include an access token, a pairing code or a QR code image. Read the
+        diagnostics report before you attach it (see the last question).
+
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened
+      description: What you did, and what the app showed or did instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of the app
+      options:
+        - Pairing
+        - Cook screen
+        - Live Activity or widget
+        - Recipes
+        - Manual cooking
+        - Counter mode (voice)
+        - Journal or diagnostics
+        - Shopping list
+        - Unlock or purchase
+        - Something else
+    validations:
+      required: true
+
+  - type: input
+    id: app_version
+    attributes:
+      label: App version
+      description: Settings › About and legal, for example 1.0.0 (1).
+    validations:
+      required: true
+
+  - type: dropdown
+    id: robot
+    attributes:
+      label: Robot model
+      description: Read the model on the label under the robot (it starts with SKMC or SKMS).
+      options:
+        - Monsieur Cuisine Connect
+        - Monsieur Cuisine Smart
+        - Not sure
+    validations:
+      required: true
+
+  - type: input
+    id: robot_label
+    attributes:
+      label: Robot label
+      description: The model code from the label, for example SKMC 1200 C3. Leave out the serial number.
+    validations:
+      required: false
+
+  - type: input
+    id: ios_version
+    attributes:
+      label: iOS version
+      description: Settings › General › About, for example 18.4.
+    validations:
+      required: true
+
+  - type: input
+    id: iphone
+    attributes:
+      label: iPhone model
+    validations:
+      required: false
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest steps you know. If it happens only sometimes, say how often.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: diagnostics
+    attributes:
+      label: Diagnostics report
+      description: |
+        In the app: Settings › Diagnostics › Share this report. The report contains no access token,
+        no phone identifier and no key. It does contain the robot's name, the robot's address on your
+        home network and the newest lines of the robot's activity log. Remove anything you do not want
+        public before you paste it.
+      options:
+        - label: I have read the report and attached or pasted it, with anything private removed.
+        - label: I am not attaching a diagnostics report.

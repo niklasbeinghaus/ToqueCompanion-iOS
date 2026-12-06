@@ -1,0 +1,27 @@
+name: Feature request
+description: An idea for the app. Please check the existing issues first.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: The task you are trying to do, not only the feature you have in mind.
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idea
+      description: How you imagine it works, if you have an idea.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: robot_safety
+    attributes:
+      label: Robot
+      description: Anything that moves the robot must go through the robot's own checks. Tick if this touches that.
+      options:
+        - label: This would send a command to the robot.

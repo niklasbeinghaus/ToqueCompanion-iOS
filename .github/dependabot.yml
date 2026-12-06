@@ -1,0 +1,24 @@
+# Dependabot version updates, one grouped pull request per ecosystem per week.
+#
+# Note: a Renovate app is also configured on this repository. Renovate and Dependabot both open
+# dependency pull requests, so the owner may prefer to keep one of the two. Remove the block for the
+# one that is not used (this file for Dependabot, or the Renovate configuration in the app).
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: "bundler"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    groups:
+      bundler:
+        patterns: ["*"]
