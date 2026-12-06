@@ -1,6 +1,0 @@
-# fastlane match: code signing lives in a PRIVATE git repo, encrypted with MATCH_PASSWORD.
-# Nothing about certificates or profiles is stored in this repository.
-git_url(ENV["MATCH_GIT_URL"]) if ENV["MATCH_GIT_URL"] && !ENV["MATCH_GIT_URL"].empty?
-storage_mode("git")
-type("appstore")
-app_identifier(["app.toque.companion", "app.toque.companion.widget"])

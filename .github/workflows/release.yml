@@ -32,9 +32,15 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
-      MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
-      MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
-      MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
+      # Signing material and upload key. Read only by the steps that need them; never written to disk
+      # except by scripts/install-signing.sh (temporary keychain + profiles, removed by cleanup-signing.sh).
+      BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+      P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+      KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+      PROFILE_APP_BASE64: ${{ secrets.PROFILE_APP_BASE64 }}
+      PROFILE_WIDGET_BASE64: ${{ secrets.PROFILE_WIDGET_BASE64 }}
+      PROFILE_NAME_APP: ${{ secrets.PROFILE_NAME_APP }}
+      PROFILE_NAME_WIDGET: ${{ secrets.PROFILE_NAME_WIDGET }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -47,8 +53,8 @@ jobs:
             exit 1
           fi
 
-      - name: Check required secrets
-        run: scripts/require-secrets.sh ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_CONTENT MATCH_GIT_URL MATCH_PASSWORD
+      - name: Check required secrets (fails before anything is built)
+        run: scripts/require-secrets.sh
 
       - name: Select Xcode
         run: |
@@ -74,5 +80,12 @@ jobs:
       - name: Test (same lane as local)
         run: bundle exec fastlane test
 
+      - name: Import signing material from secrets
+        run: scripts/install-signing.sh
+
       - name: Build, sign and upload to App Store Connect (not submitted)
         run: bundle exec fastlane release version:"$RELEASE_VERSION"
+
+      - name: Remove signing material
+        if: always()
+        run: scripts/cleanup-signing.sh

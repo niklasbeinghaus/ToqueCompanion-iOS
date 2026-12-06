@@ -1,79 +1,162 @@
 # CI/CD: TestFlight and App Store
 
-This repo builds in GitHub Actions on a macOS runner. Nothing secret lives in the repo: certificates,
-profiles and the App Store Connect key stay in GitHub secrets and in a **private** certificates repo.
+This repo builds in GitHub Actions on a macOS runner. Nothing secret lives in the repo. The signing
+certificate, the two provisioning profiles and the App Store Connect key are **GitHub secrets**; the
+workflow imports them into a temporary keychain for the job and deletes that keychain at the end.
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `ci.yml` | PR, push to `main` | XcodeGen, `swift test` in `ToqueKit` (169 tests), unsigned simulator build |
-| `beta.yml` | `workflow_dispatch`, tag `v*` | Checks secrets, then `fastlane test`, then `fastlane beta` (TestFlight) |
-| `release.yml` | `workflow_dispatch` with `version` (X.Y.Z) | Checks secrets, then `fastlane test`, then `fastlane release` (App Store Connect, **not submitted**) |
+| `ci.yml` | PR, push to `main` | XcodeGen, `swift test` in `ToqueKit` (169 tests), unsigned simulator build. No secrets. |
+| `beta.yml` | `workflow_dispatch`, tag `v*` | Checks secrets, `fastlane test`, imports signing, `fastlane beta` (TestFlight) |
+| `release.yml` | `workflow_dispatch` with `version` (X.Y.Z) | Checks secrets, `fastlane test`, imports signing, `fastlane release` (App Store Connect, **not submitted**) |
+
+### Why there is no certificates repo any more
+
+Earlier the signing material lived in a private git repo managed by `fastlane match`. That is gone.
+The certificate and the two profiles are now exported once and stored as secrets, so there is no
+second repository to create, no `match` passphrase, and nothing to keep in sync by hand between the
+portal, the certificates repo and GitHub. Apple's rules are unchanged: a distribution certificate and
+App Store profiles last about a year, and they must be renewed then (see *Rotation* below).
 
 ## 1. Secrets
 
-| Secret | Used by | What it is |
+| Secret | What it is | How to produce it |
 |---|---|---|
-| `ASC_KEY_ID` | beta, release | Key ID of the App Store Connect API key |
-| `ASC_ISSUER_ID` | beta, release | Issuer ID (UUID) shown on the App Store Connect *Keys* page |
-| `ASC_KEY_CONTENT` | beta, release | The `.p8` file, **base64-encoded** (one line) |
-| `MATCH_GIT_URL` | beta, release | URL of the private certificates repo, e.g. `https://github.com/<you>/toque-certs.git` |
-| `MATCH_PASSWORD` | beta, release | Passphrase that encrypts the certificates repo. Keep it in a password manager too |
-| `MATCH_GIT_BASIC_AUTHORIZATION` | beta, release, **only if needed** | `base64("<github-user>:<token>")` for an HTTPS certificates repo, if the runner cannot clone it otherwise. Optional; not in the required check |
+| `BUILD_CERTIFICATE_BASE64` | The *Apple Distribution* certificate **and its private key**, as a base64 `.p12` | Export the `.p12` from Keychain Access (below), then `base64 -i cert.p12 \| pbcopy` |
+| `P12_PASSWORD` | The password you set when exporting the `.p12` | Chosen at export time; keep it in a password manager |
+| `KEYCHAIN_PASSWORD` | Password of the temporary keychain the job creates. Any long random string; it only lives for one job | `openssl rand -base64 32` |
+| `PROFILE_APP_BASE64` | App Store provisioning profile for `app.toque.companion`, base64 | Download from the portal, then `base64 -i <file>.mobileprovision \| pbcopy` |
+| `PROFILE_WIDGET_BASE64` | App Store provisioning profile for `app.toque.companion.widget`, base64 | Same, for the widget |
+| `PROFILE_NAME_APP` | The profile's **Name** in the portal (e.g. `Toque Companion App Store`). Checked against the file | Shown in the portal profile list; or `security cms -D -i <file>.mobileprovision \| plutil -extract Name raw -` |
+| `PROFILE_NAME_WIDGET` | The widget profile's **Name** | Same |
+| `ASC_KEY_ID` | Key ID of the App Store Connect API key | App Store Connect › Users and Access › Integrations › Team Keys |
+| `ASC_ISSUER_ID` | Issuer ID (UUID) shown on the same page | Same page |
+| `ASC_KEY_CONTENT` | The `.p8` key file, **base64-encoded** (one line) | `base64 -i AuthKey_XXXX.p8 \| tr -d '\n'` |
 
-`beta.yml` and `release.yml` stop before touching anything and print the names of **every** missing
-required secret (`scripts/require-secrets.sh`). The lanes check again, so a local run fails the same way.
+`beta.yml` and `release.yml` run `scripts/require-secrets.sh` as their **first** build step. It lists
+**every** missing secret by name and stops before anything is built or uploaded. The same list is
+checked again inside the fastlane lanes, so a local run fails the same way.
 
-### Set them with `gh`
+### Producing the certificate (`BUILD_CERTIFICATE_BASE64`, `P12_PASSWORD`)
+
+On a Mac that holds the *Apple Distribution* certificate (Xcode › Settings › Accounts › Manage
+Certificates, or created on the portal and installed by double-click):
+
+1. Find it: `security find-identity -v -p codesigning` and look for `Apple Distribution: … (84466DRA78)`.
+2. Keychain Access › *My Certificates* › right-click the **Apple Distribution** entry (the one with the
+   disclosure arrow, so the private key comes with it) › *Export* › format **Personal Information Exchange (.p12)**.
+   Set a strong password: that is `P12_PASSWORD`.
+3. Encode and store it without writing a file into the repo:
+   ```sh
+   base64 -i ~/Secrets/distribution.p12 | tr -d '\n' | gh secret set BUILD_CERTIFICATE_BASE64
+   ```
+   Then delete the exported `.p12` (`rm -P ~/Secrets/distribution.p12`). Only the secret keeps it.
+
+### Producing the profiles (`PROFILE_*`)
+
+On developer.apple.com › Certificates, Identifiers & Profiles › Profiles, create (or open) the two
+**App Store** profiles for `app.toque.companion` and `app.toque.companion.widget`, each tied to the
+Apple Distribution certificate above. Download both `.mobileprovision` files, then:
+
+```sh
+base64 -i ~/Secrets/Toque_Companion_App_Store.mobileprovision | tr -d '\n' | gh secret set PROFILE_APP_BASE64
+base64 -i ~/Secrets/Toque_Companion_Widget_App_Store.mobileprovision | tr -d '\n' | gh secret set PROFILE_WIDGET_BASE64
+gh secret set PROFILE_NAME_APP --body "Toque Companion App Store"
+gh secret set PROFILE_NAME_WIDGET --body "Toque Companion Widget App Store"
+```
+
+The import script reads each profile's UUID from the file itself and installs it under
+`<uuid>.mobileprovision`, where Xcode looks for it. It refuses a profile whose name differs from
+`PROFILE_NAME_*`.
+
+### Set the rest with `gh`
 
 From the repo folder, after `gh auth login`:
 
 ```sh
+openssl rand -base64 32 | gh secret set KEYCHAIN_PASSWORD
+gh secret set P12_PASSWORD          # prompts; do not put it in shell history
 gh secret set ASC_KEY_ID --body "ABCD123EFG"
 gh secret set ASC_ISSUER_ID --body "00000000-0000-0000-0000-000000000000"
 base64 -i ~/Secrets/AuthKey_ABCD123EFG.p8 | tr -d '\n' | gh secret set ASC_KEY_CONTENT
-gh secret set MATCH_GIT_URL --body "https://github.com/<you>/toque-certs.git"
-gh secret set MATCH_PASSWORD        # prompts; do not put it in shell history
-# only if the certificates repo needs HTTPS auth:
-printf '%s' "<github-user>:<token>" | base64 | tr -d '\n' | gh secret set MATCH_GIT_BASIC_AUTHORIZATION
 ```
 
 Also create the GitHub environment `appstore-release` (repo *Settings › Environments*) and add yourself
 as **required reviewer**. `release.yml` uses it, so every App Store upload waits for your approval.
 
-## 2. Create the certificates repo (once)
+## 2. What the workflow does with the material
 
-1. On GitHub, create a **private** repo, e.g. `toque-certs`. It stores only encrypted files.
-2. Locally, with the API key in the environment (never in a file in this repo):
-   ```sh
-   export ASC_KEY_ID=... ASC_ISSUER_ID=... ASC_KEY_CONTENT="$(base64 -i ~/Secrets/AuthKey_XXXX.p8)"
-   export MATCH_GIT_URL=https://github.com/<you>/toque-certs.git MATCH_PASSWORD='<passphrase>'
-   bundle install
-   bundle exec fastlane match appstore
-   ```
-   This creates the Apple Distribution certificate and the App Store profiles for
-   `app.toque.companion` and `app.toque.companion.widget`. Run it once, from one machine, not in CI.
-   Later CI runs use `readonly`.
+`beta.yml` and `release.yml` run these steps, in this order:
 
-## 3. Create on App Store Connect and the developer portal (owner only)
+1. `scripts/require-secrets.sh`: all ten secrets present, or stop with the names.
+2. `fastlane test` (no signing).
+3. `scripts/install-signing.sh`:
+   - creates `build.keychain-db` in `$RUNNER_TEMP/toque-signing/`, sets it as the default and the first
+     keychain in the search list, unlocks it (`KEYCHAIN_PASSWORD`), sets the auto-lock to 6 h;
+   - decodes `BUILD_CERTIFICATE_BASE64` with `base64 --decode` to a temporary `.p12`, imports it with
+     `P12_PASSWORD` (`-T /usr/bin/codesign -T /usr/bin/security`, so only those tools may use the key),
+     deletes the `.p12`;
+   - `security set-key-partition-list -S apple-tool:,apple:` so codesign runs without a UI prompt;
+   - fails unless `security find-identity -v -p codesigning` lists an *Apple Distribution* identity;
+   - decodes each profile, reads its `UUID` and `Name` (`security cms -D -i … | plutil -extract …`),
+     fails if the name differs from `PROFILE_NAME_*`, and copies it to
+     `~/Library/MobileDevice/Provisioning Profiles/<uuid>.mobileprovision`.
+4. `fastlane beta` / `fastlane release`: sets the project to manual signing (below), builds, uploads.
+5. `scripts/cleanup-signing.sh` (`if: always()`): deletes the keychain, removes the two profiles it
+   installed, restores the keychain search list, removes the temporary directory.
 
-Nothing here can be created by the repo. Do it once, in this order:
+Nothing is written into the repository. The only files created are in the runner's temporary area,
+which is discarded with the job anyway.
 
-1. **Certificates, Identifiers & Profiles** (developer.apple.com, team `84466DRA78`):
-   - App ID `app.toque.companion` (the app) and `app.toque.companion.widget` (the widget extension).
-   - Capabilities: **App Groups** and **Time Sensitive Notifications** if the app will use them.
-     `App/ToqueCompanion.entitlements` is empty today, so there is nothing to preserve yet.
-     If you add a capability later, the App Store profile must be regenerated:
-     `bundle exec fastlane match appstore --force` (run locally).
-2. **App Store Connect › Users and Access › Integrations › App Store Connect API › Team Keys**: create a
-   key with **App Manager** access (upload + metadata). Download the `.p8` **once**. Note its Key ID and
-   the Issuer ID.
-3. **App Store Connect › Apps › +**: new app, bundle ID `app.toque.companion`, SKU of your choice,
-   primary language. The name must be your own (see the naming rule in the product plan, §7).
-4. **TestFlight**: create an *internal* group (team members only, no review needed). Add an *external*
-   group only once the demo mode exists (see *What cannot work yet*).
-5. Fill in `fastlane/metadata/` (see below) before the first `release`.
+### How fastlane signs (`fastlane/Fastfile`)
 
-## 4. Run it
+- `update_code_signing_settings` (both targets): `use_automatic_signing: false`, `team_id: 84466DRA78`,
+  `code_sign_identity: "Apple Distribution"`, `profile_name` from `PROFILE_NAME_APP` /
+  `PROFILE_NAME_WIDGET`.
+- `build_app` (gym), explicit and no portal access:
+  ```ruby
+  build_app(
+    scheme: "ToqueCompanion", project: "ToqueCompanion.xcodeproj", clean: true, output_directory: "build",
+    export_method: "app-store",
+    export_options: {
+      method: "app-store",
+      signingStyle: "manual",
+      teamID: "84466DRA78",
+      provisioningProfiles: {
+        "app.toque.companion"        => ENV["PROFILE_NAME_APP"],
+        "app.toque.companion.widget" => ENV["PROFILE_NAME_WIDGET"]
+      }
+    }
+  )
+  ```
+  There is **no `-allowProvisioningUpdates`**. CI never talks to the developer portal while building, so
+  a missing or wrong profile fails loudly at the build instead of being silently re-created.
+
+## 3. Rotation: what a renewed certificate costs now
+
+Apple's distribution certificate and App Store profiles expire after about a year. Renewing them means
+**updating secrets, not a repository**:
+
+1. Create (or renew) the Apple Distribution certificate and the two App Store profiles on the portal.
+2. Export the new `.p12` (§1), then update `BUILD_CERTIFICATE_BASE64` and `P12_PASSWORD` if the password changed.
+3. Download the two new profiles and update `PROFILE_APP_BASE64` and `PROFILE_WIDGET_BASE64`. Update
+   `PROFILE_NAME_*` only if you renamed them.
+4. Run `beta` once. A wrong piece shows up at the import step with a clear message.
+
+That is four secrets, roughly ten minutes, and nothing to merge. Note that a profile is tied to its
+certificate: if you create a new certificate, both profiles must be recreated against it.
+
+Adding a capability to the app or widget (for example App Groups) changes the profile too: regenerate
+it on the portal and update `PROFILE_*`.
+
+## 4. The App Store Connect API key
+
+- Create a **Team Key** with **App Manager** access (upload and metadata). Download the `.p8` **once**.
+- It is used for uploads only (`app_store_connect_api_key` in the lanes), through `ASC_KEY_ID`,
+  `ASC_ISSUER_ID` and `ASC_KEY_CONTENT`. Nothing signs with it.
+- Rotating it is the same as above: create a new key, update the three secrets, revoke the old key.
+
+## 5. Run it
 
 - **CI**: automatic on every PR and on pushes to `main`. Nothing to configure.
 - **TestFlight**: Actions › *TestFlight* › *Run workflow*, or `git tag v0.1.0 && git push origin v0.1.0`.
@@ -86,21 +169,27 @@ Nothing here can be created by the repo. Do it once, in this order:
 
 ### Local equivalents
 
-The same lanes run on a Mac with the same environment variables, which you keep outside the repo
-(for example `~/.config/toque/asc.env`, sourced by hand; `.env*` is gitignored anyway):
+The lanes run on a Mac with the same environment variables, kept outside the repo (for example
+`~/.config/toque/asc.env`, sourced by hand; `.env*` is gitignored anyway). Locally the signing
+identity and profiles are normally already installed, so the import script is not needed: set the
+variables so the lane's check passes, and the lane signs with what Xcode finds.
 
 ```sh
 bundle install
 bundle exec fastlane test                      # swift test + simulator build (matches CI)
-bundle exec fastlane beta                      # needs the five required variables exported
+bundle exec fastlane beta                      # needs all ten variables exported
 bundle exec fastlane release version:0.2.0     # uploads, does not submit
 ```
 
 Without the signing variables, `xcodegen generate` plus the `xcodebuild` line in `ci.yml` is enough to build.
 
-## 5. App Store metadata (`fastlane/metadata/`)
+`bundle install` needs `Gemfile.lock`, which is committed. It was generated with a recent Bundler on a
+Mac; if `ruby/setup-ruby` complains about the `BUNDLED WITH` version, run `bundle lock --update` on
+your machine and commit the result.
 
-The folder tree is in place, with `TODO` in every text file. I did not write any App Store copy.
+## 6. App Store metadata (`fastlane/metadata/`)
+
+The folder tree is in place, with `TODO` in every text file. Copy is not written in this repo.
 `fastlane release` **refuses to run while any `TODO` is left** (except the two empty demo files). Fill in:
 
 - `copyright.txt`, `primary_category.txt` (an App Store category ID, e.g. `FOOD_AND_DRINK`)
@@ -111,7 +200,7 @@ The folder tree is in place, with `TODO` in every text file. I did not write any
 
 The product plan (§7) rules out the names *Monsieur Cuisine* and *Lidl* in name, subtitle, keywords and icon.
 
-## 6. What this cannot do yet
+## 7. What this cannot do yet
 
 - **The app talks only to a robot on the user's own LAN.** Without that robot the app does nothing useful.
   **TestFlight testers and App Review reviewers cannot test it** unless they own a Monsieur Cuisine Connect.
@@ -123,14 +212,18 @@ The product plan (§7) rules out the names *Monsieur Cuisine* and *Lidl* in name
 - Apple's *App Store* review also checks the description and screenshots, which are not in this repo.
   The `screens` lane is a deliberate no-op.
 
-## 7. Things that will fail the first time, until you do them
+## 8. Things that will fail the first time, until you do them
 
-- `beta.yml` / `release.yml`: fail with *Missing repository secret(s)* until section 1 is done.
-- `match`: fails until the certificates repo exists and `fastlane match appstore` has been run once (section 2).
-- `upload_to_*`: fails until the App ID and the app record exist (section 3).
+- `beta.yml` / `release.yml`: fail at *Check required secrets* with the list of names until §1 is done.
+- `install-signing.sh`: *no valid 'Apple Distribution' identity* means the `.p12` or its password is
+  wrong, or the Apple intermediate certificate is missing from the export.
+- *profile is named '…' but PROFILE_NAME expects '…'*: the secret `PROFILE_NAME_*` does not match the
+  profile's Name in the portal.
+- `upload_to_*`: fails until the App IDs `app.toque.companion` and `app.toque.companion.widget` and the app record
+  exist on the portal and in App Store Connect.
 - `release`: fails with *Placeholders still present* until `fastlane/metadata/` is filled in.
 - `ci.yml` and the `fastlane test` lane are ready to run; they need no secrets.
 - The workflows select `Xcode 27.2` if the runner image has it, otherwise they print a warning and use
   the default Xcode. If the default is too old for this project, the build fails there.
-- `ruby/setup-ruby` with `bundler-cache: true` needs a committed `Gemfile.lock`. Run `bundle install`
-  once locally and commit the lock file.
+- Not verified on a real macOS runner yet: the keychain import, the profile UUID extraction and the gym
+  export. The first `beta` run is the test. The cleanup step runs even when an earlier step failed.
