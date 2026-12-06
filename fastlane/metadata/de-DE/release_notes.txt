@@ -1,0 +1,1 @@
+Erste Veröffentlichung: Kochen verfolgen, pausieren und beenden, Rezepte, Einkaufsliste, Journal und der Zählermodus. Eine Demo-Kochung ohne Roboter zeigt die App in drei Minuten.

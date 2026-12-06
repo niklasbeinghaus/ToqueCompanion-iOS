@@ -1,1 +1,17 @@
-TODO
+Toque Companion controls a kitchen appliance (a Monsieur Cuisine Connect or Smart running
+the Toque software) over the user's own local network. No robot is required to review this app.
+
+How to see it work: on the pairing screen, tap "Try a demo cook". A three-minute cook runs on
+synthetic data through the same code paths as a robot: the cook screen with a countdown ring,
+temperature and weight, a hand step that waits for you, pause/resume, and a Lock Screen activity.
+Nothing leaves the device and no robot is contacted.
+
+The in-app purchase unlocks the commands sent to a real robot. It is deliberately switched off
+inside the demo, so every control works there without buying anything - the purchase buys
+commanding a machine, and the demo has none.
+
+There is no account and no sign-in. Speech (counter mode) is recognised on the device where iOS
+supports the language; otherwise Apple's speech service receives the audio, which the privacy
+policy states (https://niklasbeinghaus.github.io/ToqueCompanion-iOS/legal/privacy.html).
+
+Contact for questions: niklas@being.haus

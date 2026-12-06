@@ -1,0 +1,17 @@
+Toque Companion ist eine iPhone-App für alle, die mit einem Monsieur-Cuisine-Küchenroboter kochen, auf dem die Toque-Software läuft.
+
+Mit dem Handy kannst du:
+- verfolgen, was der Roboter gerade kocht: aktueller Schritt, Restzeit und nächster Schritt
+- das Kochen pausieren, fortsetzen oder beenden
+- die Rezepte durchsuchen, die auf dem Roboter liegen
+- eine Einkaufsliste führen, die du aus Rezepten füllst
+- das Journal des Roboters lesen
+- Fragen per Stimme stellen, solange die App geöffnet ist (Zählermodus)
+
+Die App funktioniert nur mit einem Roboter, auf dem Toque läuft, und nur im selben Heimnetz wie dein Handy. Sie hat kein Konto, keinen Server, keine Analyse und kein Tracking und sendet nichts an ihre Entwickler. Im Zählermodus wird Sprache auf dem Handy erkannt, sofern iOS deine Sprache unterstützt; andernfalls erhält Apples Sprachdienst die Audiodaten, wie die Datenschutzerklärung beschreibt.
+
+Zum Freischalten der Befehle gibt es einen einmaligen Kauf in der App. Lesen und Verfolgen ist kostenlos.
+
+Toque Companion steht in keiner Verbindung zu Lidl, Silpion oder Monsieur Cuisine und wird von diesen weder unterstützt noch empfohlen.
+
+Erfordert iOS 18 oder neuer.

@@ -1,1 +1,1 @@
-TODO
+First release: follow, pause and stop the cook, recipes, shopping list, journal and counter mode. A three-minute demo cook shows the app without a robot.
