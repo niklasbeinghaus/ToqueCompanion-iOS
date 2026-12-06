@@ -69,7 +69,7 @@ Then run `xcodegen generate` again and choose your team under *Signing & Capabil
 Xcode does not pick it up. See [docs/BUILDING.md](docs/BUILDING.md) for signing with a free or paid team,
 running on a device and pairing.
 
-Protocol tests (169 tests, no device needed):
+Protocol tests (180 tests, no device needed):
 
 ```sh
 cd ToqueKit
@@ -119,10 +119,12 @@ Toque Companion is not affiliated with, endorsed by or supported by Lidl, Silpio
 - [Toque on the robot](https://github.com/Wuki60/MrCuisineVibeConnect), the robot project this app talks to
 - [Building from source](docs/BUILDING.md)
 
+Contributions, security reports and the code of conduct are covered in [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
 ## Tests and CI
 
 `.github/workflows/ci.yml` runs on every pull request and every push to `main` on a macOS runner. It
-generates the project with XcodeGen, runs `swift test` in `ToqueKit` (169 tests) and builds the app for the
+generates the project with XcodeGen, runs `swift test` in `ToqueKit` (180 tests) and builds the app for the
 iOS Simulator without signing. It needs no secrets.
 
 `beta.yml` (TestFlight) and `release.yml` (App Store Connect, not submitted) need ten signing and upload
@@ -145,4 +147,4 @@ To switch the licence, replace [LICENSE](LICENSE) and change this section:
 - For maximum openness, use MIT: replace `LICENSE` with the MIT licence text and write "MIT" here.
 - For copyleft, use GPL-3.0: replace `LICENSE` with the GPL-3.0 text and write "GPL-3.0" here.
 
-Copyright 2026 Niklas Beinghaus.
+Copyright 2026 Niklas Beinghaus Digitale Produkte Einzelunternehmen.

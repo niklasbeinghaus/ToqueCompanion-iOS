@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Support and help
+    url: https://niklasbeinghaus.github.io/ToqueCompanion-iOS/legal/support.html
+    about: Setup, pairing and common problems. Read this first.
+  - name: Security problem
+    url: mailto:niklas@being.haus?subject=Toque%20Companion%20security
+    about: Report a vulnerability privately by e-mail. Do not open a public issue for it.

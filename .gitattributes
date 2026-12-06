@@ -1,0 +1,13 @@
+# Text files are stored with LF line endings, whatever the checkout platform.
+* text=auto eol=lf
+
+# Binary images. Git must not try to diff or convert them.
+*.png binary
+*.jpg binary
+
+# Signing material. These are also in .gitignore; binary stops any accidental text conversion, and
+# export-ignore keeps them out of `git archive` and GitHub's source ZIP if one is ever committed by mistake.
+# It does not remove anything from history: a committed key must be revoked, not hidden.
+*.p8 binary export-ignore
+*.p12 binary export-ignore
+*.mobileprovision binary export-ignore
