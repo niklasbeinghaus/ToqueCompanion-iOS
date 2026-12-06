@@ -58,13 +58,13 @@ final class LiveModel {
     }
 
     /// The demo cook. It has no robot, so there is no client and no follower: nothing here can reach a robot.
-    init(demo texts: DemoCook.Texts, purchase: PurchaseModel) {
+    init(demo texts: DemoCook.Texts, purchase: PurchaseModel, clock: DemoCook.Clock = DemoCook.Clock(startedAt: Date())) {
         self.pairing = nil
         self.purchase = purchase
         self.onUnauthorized = {}
         self.client = nil
         self.follower = nil
-        self.demo = DemoSession(clock: DemoCook.Clock(startedAt: Date()), texts: texts)
+        self.demo = DemoSession(clock: clock, texts: texts)
     }
 
     /// True for the demo cook: the screen says so, and no command reaches a robot.

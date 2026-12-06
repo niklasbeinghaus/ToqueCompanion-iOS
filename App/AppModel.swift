@@ -18,6 +18,12 @@ final class AppModel {
         NudgePresenter.install()
         purchase.onChange = { [weak self] in self?.live?.refreshActivity() }
         setPairing(PairingStore.load())
+        // Screenshot-only (see ScreenshotDemo): `-demoPhase` opens the demo at a fixed state, even when a robot is
+        // paired, because App Store screenshots are captured without tapping. The demo banner still says it is a demo,
+        // and no launch without the argument reaches this branch.
+        if let clock = ScreenshotDemo.clock() {
+            live = LiveModel(demo: DemoCook.Texts.localized, purchase: purchase, clock: clock)
+        }
     }
 
     /// Stores a pairing that has passed `prove`. Nothing is stored before that.
