@@ -4,7 +4,12 @@
 
 default_platform(:ios)
 
-PROJECT_PATH = "ToqueCompanion.xcodeproj"
+# fastlane runs with the working directory set to fastlane/. Everything below is written relative to
+# the repository root, so move there once instead of prefixing every command.
+REPO_ROOT = File.expand_path("..", __dir__)
+Dir.chdir(REPO_ROOT)
+
+PROJECT_PATH = File.join(REPO_ROOT, "ToqueCompanion.xcodeproj")
 SCHEME = "ToqueCompanion"
 APP_TARGET = "ToqueCompanion"
 WIDGET_TARGET = "ToqueCompanionWidget"
