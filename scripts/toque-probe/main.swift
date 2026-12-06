@@ -1,19 +1,21 @@
-// A command-line client for the Toque companion protocol, on top of ToqueKit.
+// A command-line client for the Toque companion protocol. Not part of the ToqueKit package (not a product).
 //
 // Exists so the Swift implementation can be tried against a real robot from a Mac, with no iPhone,
 // no simulator and no signing. Same wire code and same proof as the app; nothing here is iOS-only.
 //
-//   swift run toque-probe hello  [host] [port]
-//   swift run toque-probe pair   <code> [host] [port]     (robot: Réglages › Téléphone › Appairer)
-//   swift run toque-probe state  [host] [port]            (uses the token saved by `pair`)
-//   swift run toque-probe watch  <seconds> [host] [port]
-//   swift run toque-probe pause|resume|stop [host] [port]
+// Build it from the repository root, with the ToqueKit sources compiled in the same module:
 //
-// The token lives in .toque-probe.json next to the working directory. Nothing is written to the robot
-// except the pairing, and `pause`/`resume`/`stop` only when the robot says the phone may.
+//   swiftc -swift-version 6 -o /tmp/toque-probe scripts/toque-probe/main.swift $(find ToqueKit/Sources/ToqueKit -name '*.swift')
+//   /tmp/toque-probe hello  [host] [port]
+//   /tmp/toque-probe pair   <code> [host] [port]     (robot: Réglages › Téléphone › Appairer)
+//   /tmp/toque-probe state  [host] [port]            (uses the token saved by `pair`)
+//   /tmp/toque-probe watch  <seconds> [host] [port]
+//   /tmp/toque-probe pause|resume|stop [host] [port]
+//
+// The token lives in ~/.config/toque/probe.json (directory 0700, file 0600), never in the working directory.
+// Nothing is written to the robot except the pairing, and `pause`/`resume`/`stop` only when the robot says the phone may.
 
 import Foundation
-import ToqueKit
 
 let args = Array(CommandLine.arguments.dropFirst())
 guard let command = args.first else {
@@ -29,7 +31,9 @@ func hostAndPort(_ rest: [String], index: Int = 0) -> (String, Int) {
     return (host, port)
 }
 
-let storeURL = URL(fileURLWithPath: ".toque-probe.json")
+/// The token store: outside any repository, readable by this user only (it is a bearer token).
+let storeURL = FileManager.default.homeDirectoryForCurrentUser
+    .appendingPathComponent(".config/toque/probe.json")
 
 func loadConfig() -> ToqueConfig? {
     guard let data = try? Data(contentsOf: storeURL) else { return nil }
@@ -38,7 +42,14 @@ func loadConfig() -> ToqueConfig? {
 
 func saveConfig(_ config: ToqueConfig) throws {
     let data = try JSONEncoder().encode(config)
-    try data.write(to: storeURL)
+    let directory = storeURL.deletingLastPathComponent()
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
+                                            attributes: [.posixPermissions: 0o700])
+    // Created with mode 0600 from the start (no window where it is world-readable); an old file is replaced.
+    try? FileManager.default.removeItem(at: storeURL)
+    guard FileManager.default.createFile(atPath: storeURL.path, contents: data, attributes: [.posixPermissions: 0o600]) else {
+        throw CocoaError(.fileWriteUnknown)
+    }
 }
 
 func line(_ text: String) { print(text) }
@@ -102,7 +113,7 @@ do {
         let authed = ToqueClient(config: config)
         guard try await verified(authed, config: config, host: host) else { exit(2) }
         try saveConfig(config)
-        line("token saved in .toque-probe.json — next: swift run toque-probe state")
+        line("token saved in ~/.config/toque/probe.json — next: /tmp/toque-probe state")
         let me = try await authed.robot()
         line("robot(): \(me.robot.name) v\(me.robot.appVersion) lang=\(me.robot.language)")
 

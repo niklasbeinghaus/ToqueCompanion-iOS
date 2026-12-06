@@ -1,6 +1,6 @@
 import Foundation
 
-// Request bodies the phone writes. Mirrors Wire.kt: PairRequest, ProveRequest, StartRequest, ScheduleRequest.
+// Request bodies the phone writes. Mirrors Wire.kt: PairRequest, ProveRequest, StartRequest.
 
 /// POST /api/pair body: exactly one of `code` (typed) or `secret` (from the QR code). Absent fields are not sent.
 struct PairRequest: Encodable, Sendable {
@@ -54,30 +54,6 @@ public struct StartRequest: Encodable, Equatable, Sendable {
         try c.encode(speed, forKey: .speed)
         try c.encode(reverse, forKey: .reverse)
         try c.encode(accessory, forKey: .accessory)
-    }
-}
-
-/// POST /api/schedule body: a manual cooking plus `startAt`, the robot's wall clock in milliseconds.
-/// Encoded flat, as `start.toMap() + ("startAt" to startAt)` on the robot.
-public struct ScheduleRequest: Encodable, Equatable, Sendable {
-    public var start: StartRequest
-    public var startAt: Int
-
-    public init(start: StartRequest, startAt: Int) {
-        self.start = start
-        self.startAt = startAt
-    }
-
-    enum CodingKeys: String, CodingKey { case seconds, tempC, speed, reverse, accessory, startAt }
-
-    public func encode(to encoder: Encoder) throws {
-        var c = encoder.container(keyedBy: CodingKeys.self)
-        try c.encode(start.seconds, forKey: .seconds)
-        try c.encode(start.tempC, forKey: .tempC)
-        try c.encode(start.speed, forKey: .speed)
-        try c.encode(start.reverse, forKey: .reverse)
-        try c.encode(start.accessory, forKey: .accessory)
-        try c.encode(startAt, forKey: .startAt)
     }
 }
 

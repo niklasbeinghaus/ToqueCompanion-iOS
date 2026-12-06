@@ -35,8 +35,19 @@ public actor ToqueClient {
     }
 
     /// Pairs with the six-digit code shown on the robot. Keeps the token, phone id and robot id.
-    public func pair(code: String) async throws -> PairReply {
-        try await postPair(PairRequest(code: code))
+    /// `expectedRobotId`: the robot id obtained independently before the code was sent (e.g. from a scanned QR code).
+    /// When given, a different id in the pair reply fails with `.robotIdMismatch` and nothing is kept.
+    /// Without it, a code cannot be checked against any id: whoever answers at the address gets the token. Callers
+    /// that have no id yet should say so in the UI, since the code alone does not prove which robot answered.
+    public func pair(code: String, expectedRobotId: String? = nil) async throws -> PairReply {
+        let reply = try await postPair(PairRequest(code: code))
+        if let expectedRobotId, reply.robot.id != expectedRobotId {
+            config.token = nil
+            config.phoneId = nil
+            config.robotId = nil
+            throw ToqueError.robotIdMismatch
+        }
+        return reply
     }
 
     /// Pairs with the QR code. Takes its address and port, and refuses a robot whose id is not the one in the code.
@@ -94,16 +105,6 @@ public actor ToqueClient {
     /// Starts a manual cooking. The only command here that starts anything; the robot checks every rule again.
     public func start(_ req: StartRequest) async throws -> CommandReply {
         try await command("/api/machine/start", body: try encode(req))
-    }
-
-    /// Arms a scheduled manual cooking (POST /api/schedule). Replaces an armed one.
-    public func arm(_ req: ScheduleRequest) async throws -> CommandReply {
-        try await command("/api/schedule", body: try encode(req))
-    }
-
-    /// Disarms the scheduled start (DELETE /api/schedule). The robot answers 409 `no_schedule` if none is armed.
-    public func cancelSchedule() async throws -> CommandReply {
-        try decode(CommandReply.self, from: await authed("DELETE", "/api/schedule"))
     }
 
     // MARK: - Recipes (COMPANION.md §3, "Recettes")
@@ -214,12 +215,6 @@ public actor ToqueClient {
     /// its refusal codes come back as `ToqueError.http`. Errors: 400 `bad_request` (out of bounds, or not a number).
     public func adjust(_ req: AdjustRequest) async throws -> CommandReply {
         try await command("/api/machine/adjust", body: try encode(req))
-    }
-
-    /// « Ma version » of a Lidl or Mealie recipe: POST /api/recipes/{id}/copy, empty body. Replies the copy as stored.
-    /// Errors: 404 `not_found`, 409 `already_user`, 409 `busy`.
-    public func copyRecipe(_ id: String) async throws -> EditableRecipe {
-        try decode(EditableRecipe.self, from: await authed("POST", recipePath(id) + "/copy", body: Data()))
     }
 
     /// `/api/recipes/{id}`, with the id as one percent-encoded segment: an id may contain an encoded "/".

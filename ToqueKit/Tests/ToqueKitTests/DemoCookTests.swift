@@ -1,6 +1,18 @@
 import XCTest
 @testable import ToqueKit
 
+extension DemoCook.Texts {
+    /// The English sample the tests compare against. The app passes its own localized text.
+    static let english = DemoCook.Texts(
+        title: "Demo: a quick sauce",
+        stepOne: "Melt the butter with the onion for one minute.",
+        handPrompt: "Add the herbs, then tap Ready.",
+        stepThree: "Stir in the cream and warm it for one minute.",
+        summaryOne: "1 min · 60 °C · speed 3",
+        summaryThree: "1 min · 80 °C · speed 2",
+        language: "en")
+}
+
 final class DemoCookTests: XCTestCase {
     private let t0 = Date(timeIntervalSince1970: 1_000)
 
@@ -8,7 +20,7 @@ final class DemoCookTests: XCTestCase {
 
     /// A clock started at t0 and read at cook time `ms`, with no pause.
     private func state(atMs ms: Int, clock: DemoCook.Clock? = nil) -> StateWire {
-        DemoCook.state(clock: clock ?? DemoCook.Clock(startedAt: t0), now: at(ms))
+        DemoCook.state(clock: clock ?? DemoCook.Clock(startedAt: t0), now: at(ms), texts: .english)
     }
 
     func testCookTimeIsMonotonicAndCapped() {
@@ -80,8 +92,8 @@ final class DemoCookTests: XCTestCase {
     func testPauseFreezesTheRemainingTime() throws {
         var clock = DemoCook.Clock(startedAt: t0)
         clock.pause(at: at(20_000))
-        let paused = DemoCook.state(clock: clock, now: at(20_000))
-        let later = DemoCook.state(clock: clock, now: at(50_000))
+        let paused = DemoCook.state(clock: clock, now: at(20_000), texts: .english)
+        let later = DemoCook.state(clock: clock, now: at(50_000), texts: .english)
         XCTAssertEqual(paused.job?.state, "PAUSED")
         XCTAssertEqual(later.job?.state, "PAUSED")
         XCTAssertEqual(later.job?.counting, false)
@@ -93,7 +105,7 @@ final class DemoCookTests: XCTestCase {
         XCTAssertTrue(later.can.stop.allowed)
 
         clock.resume(at: at(50_000))
-        let resumed = DemoCook.state(clock: clock, now: at(52_000))
+        let resumed = DemoCook.state(clock: clock, now: at(52_000), texts: .english)
         XCTAssertEqual(resumed.job?.state, "RUNNING")
         XCTAssertEqual(resumed.job?.remainingMs, 38_000)
     }
@@ -102,7 +114,7 @@ final class DemoCookTests: XCTestCase {
         var clock = DemoCook.Clock(startedAt: t0)
         clock.pause(at: at(10_000))
         clock.stop(at: at(15_000))
-        let stopped = DemoCook.state(clock: clock, now: at(30_000))
+        let stopped = DemoCook.state(clock: clock, now: at(30_000), texts: .english)
         XCTAssertEqual(stopped.job?.state, "ABORTED")
         XCTAssertNil(stopped.session)
         XCTAssertEqual(stopped.last?.outcome, "stopped")
@@ -111,7 +123,7 @@ final class DemoCookTests: XCTestCase {
         XCTAssertFalse(stopped.can.resume.allowed)
 
         clock.restart(at: at(30_000))
-        let again = DemoCook.state(clock: clock, now: at(30_000))
+        let again = DemoCook.state(clock: clock, now: at(30_000), texts: .english)
         XCTAssertEqual(again.job?.state, "RUNNING")
         XCTAssertEqual(again.session?.current, 0)
     }
@@ -152,9 +164,9 @@ final class DemoCookTests: XCTestCase {
 
     func testVisibleKeyChangesOnlyWhenTheScreenMustChange() {
         var clock = DemoCook.Clock(startedAt: t0)
-        let running = DemoCook.visibleKey(DemoCook.state(clock: clock, now: at(10_000)))
-        XCTAssertEqual(running, DemoCook.visibleKey(DemoCook.state(clock: clock, now: at(11_000))))
+        let running = DemoCook.visibleKey(DemoCook.state(clock: clock, now: at(10_000), texts: .english))
+        XCTAssertEqual(running, DemoCook.visibleKey(DemoCook.state(clock: clock, now: at(11_000), texts: .english)))
         clock.pause(at: at(12_000))
-        XCTAssertNotEqual(running, DemoCook.visibleKey(DemoCook.state(clock: clock, now: at(12_000))))
+        XCTAssertNotEqual(running, DemoCook.visibleKey(DemoCook.state(clock: clock, now: at(12_000), texts: .english)))
     }
 }

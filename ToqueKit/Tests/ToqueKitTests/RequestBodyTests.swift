@@ -7,15 +7,6 @@ final class RequestBodyTests: XCTestCase {
         return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
     }
 
-    /// Kotlin: `StartRequest.toMap() + ("startAt" to startAt)`, the flat object the robot reads.
-    func testScheduleBodyIsFlatStartPlusStartAt() throws {
-        let body = try json(ScheduleRequest(start: StartRequest(seconds: 90, tempC: 60, speed: 3, reverse: true, accessory: "WHISK"),
-                                            startAt: 1_800_000_000_000))
-        XCTAssertEqual(body as NSDictionary, [
-            "seconds": 90, "tempC": 60, "speed": 3, "reverse": true, "accessory": "WHISK", "startAt": 1_800_000_000_000,
-        ] as NSDictionary)
-    }
-
     func testStartDefaults() throws {
         let body = try json(StartRequest())
         XCTAssertEqual(body as NSDictionary, [
