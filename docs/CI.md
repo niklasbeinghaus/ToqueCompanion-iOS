@@ -227,3 +227,11 @@ The product plan (§7) rules out the names *Monsieur Cuisine* and *Lidl* in name
   the default Xcode. If the default is too old for this project, the build fails there.
 - Not verified on a real macOS runner yet: the keychain import, the profile UUID extraction and the gym
   export. The first `beta` run is the test. The cleanup step runs even when an earlier step failed.
+
+## Family Sharing (App Store Connect, not CI)
+
+The unlock product is shared with the buyer's family: In-App Purchases › the product › Family Sharing ›
+Turn On. It is **irreversible** for that product and applies to the product, not to the app.
+
+Nothing in the build changes: `Transaction.currentEntitlements` already includes family-shared purchases,
+and the entitlement check deliberately does not filter on `ownershipType`.

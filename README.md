@@ -84,6 +84,11 @@ at €4.99 so the flow can be exercised without App Store Connect; the real pric
 Connect, never in code. Apple's requirements for that unlock (Guideline 3.1.1) mean there is no licence
 key and no self-made code: friends and contributors get a free **offer code**, testers get TestFlight.
 
+**Family Sharing** is enabled for this product in App Store Connect, so one purchase covers up to five
+additional family members. The entitlement check reads `Transaction.currentEntitlements` without
+filtering on `ownershipType`, which is what makes a family-shared unlock count — filtering for
+`.purchased` would silently lock out every family member.
+
 ## What it cannot do
 
 - It does not follow a cook in the background. iOS suspends the app when it is not on screen, so the Live
