@@ -49,7 +49,7 @@ private struct UnlockSheetModifier: ViewModifier {
         content.sheet(isPresented: $prompt.presented, onDismiss: { prompt.dismissed() }) {
             UnlockSheet(prompt: prompt)
                 .environment(purchase)
-                .presentationDetents([.medium, .large])
+                .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
     }
@@ -126,7 +126,13 @@ struct UnlockSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .background(Theme.background.ignoresSafeArea())
+            .navigationTitle("Unlock")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
             .toolbarBackground(Theme.background, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
         }
