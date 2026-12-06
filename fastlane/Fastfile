@@ -4,10 +4,19 @@
 
 default_platform(:ios)
 
-# fastlane runs with the working directory set to fastlane/. Everything below is written relative to
-# the repository root, so move there once instead of prefixing every command.
-REPO_ROOT = File.expand_path("..", __dir__)
-Dir.chdir(REPO_ROOT)
+# fastlane changes into fastlane/ when it runs, and it does so *after* this file is loaded, so a
+# chdir here would be undone. Find the repository root by walking up to project.yml, and move there
+# again in before_all, which runs once fastlane has settled its own directory.
+def toque_repo_root
+  dir = Dir.pwd
+  6.times do
+    return dir if File.exist?(File.join(dir, "project.yml"))
+    dir = File.expand_path("..", dir)
+  end
+  Dir.pwd
+end
+
+REPO_ROOT = toque_repo_root
 
 PROJECT_PATH = File.join(REPO_ROOT, "ToqueCompanion.xcodeproj")
 SCHEME = "ToqueCompanion"
@@ -16,7 +25,7 @@ WIDGET_TARGET = "ToqueCompanionWidget"
 APP_ID = "app.toque.companion"
 WIDGET_ID = "app.toque.companion.widget"
 SIM_DESTINATION = "generic/platform=iOS Simulator"
-METADATA_DIR = "fastlane/metadata"
+METADATA_DIR = File.join(REPO_ROOT, "fastlane/metadata")
 TEAM_ID = "84466DRA78"
 # Signing material comes from GitHub secrets, imported by scripts/install-signing.sh.
 REQUIRED_ENV = %w[
