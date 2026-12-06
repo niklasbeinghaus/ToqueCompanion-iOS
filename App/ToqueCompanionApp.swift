@@ -15,7 +15,9 @@ struct ToqueCompanionApp: App {
                     switch phase {
                     case .active:
                         model.live?.start()
-                        Task { await model.purchase.loadProduct() }
+                        // The unlock is re-read on every foreground, in both directions: a cleared or refunded
+                        // purchase locks the app here, without a relaunch. A local StoreKit read, no network.
+                        Task { await model.purchase.refresh(); await model.purchase.loadProduct() }
                     default: model.live?.stop()
                     }
                 }
