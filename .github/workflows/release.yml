@@ -9,6 +9,11 @@ on:
         description: 'Marketing version to release, X.Y.Z (e.g. 0.2.0)'
         required: true
         type: string
+      submit:
+        description: 'Submit for App Review after the upload (App Review itself stays Apple-side)'
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: appstore-release
@@ -90,7 +95,7 @@ jobs:
           PROFILE_NAME_WIDGET: ${{ secrets.PROFILE_NAME_WIDGET }}
         run: scripts/install-signing.sh
 
-      - name: Build, sign and upload to App Store Connect (not submitted)
+      - name: Build, sign and upload to App Store Connect (submits only when asked)
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -102,6 +107,7 @@ jobs:
           PROFILE_WIDGET_BASE64: ${{ secrets.PROFILE_WIDGET_BASE64 }}
           PROFILE_NAME_APP: ${{ secrets.PROFILE_NAME_APP }}
           PROFILE_NAME_WIDGET: ${{ secrets.PROFILE_NAME_WIDGET }}
+          SUBMIT_FOR_REVIEW: ${{ inputs.submit }}
         run: bundle exec fastlane release version:"$RELEASE_VERSION"
 
       - name: Remove signing material

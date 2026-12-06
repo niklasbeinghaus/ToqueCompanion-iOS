@@ -69,9 +69,13 @@ platform :ios do
     increment_version_number(version_number: version, xcodeproj: PROJECT_PATH)
     bump_build_number
     build_signed_app
+    # SUBMIT_FOR_REVIEW=true submits this build for App Review after the upload. App Review itself is
+    # Apple's; nothing here can approve anything. automatic_release is false so approval does not put
+    # the app live without a human pressing Release.
     upload_to_app_store(
       api_key: lane_context[SharedValues::APP_STORE_CONNECT_API_KEY],
-      submit_for_review: false,
+      submit_for_review: ENV["SUBMIT_FOR_REVIEW"] == "true",
+      automatic_release: false,
       force: true,
       skip_screenshots: true,
       skip_metadata: !Dir.exist?(METADATA_DIR),
