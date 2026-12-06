@@ -1,0 +1,127 @@
+#!/usr/bin/env ruby
+# Fastlane lanes for ToqueCompanion. Repo root is the working directory.
+# Secrets come from the environment only; see docs/CI.md.
+
+default_platform(:ios)
+
+PROJECT_PATH = "ToqueCompanion.xcodeproj"
+SCHEME = "ToqueCompanion"
+APP_TARGET = "ToqueCompanion"
+WIDGET_TARGET = "ToqueCompanionWidget"
+APP_ID = "app.toque.companion"
+WIDGET_ID = "app.toque.companion.widget"
+SIM_DESTINATION = "generic/platform=iOS Simulator"
+METADATA_DIR = "fastlane/metadata"
+REQUIRED_ENV = %w[ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_CONTENT MATCH_GIT_URL MATCH_PASSWORD].freeze
+
+platform :ios do
+  desc "ToqueKit unit tests and an unsigned simulator build (same as CI)"
+  lane :test do
+    sh("xcodegen generate")
+    sh("swift test --package-path ToqueKit")
+    sh("xcodebuild -project #{PROJECT_PATH} -scheme #{SCHEME} -destination '#{SIM_DESTINATION}' CODE_SIGNING_ALLOWED=NO build")
+  end
+
+  desc "Build, sign and upload a TestFlight build"
+  lane :beta do
+    require_secrets
+    prepare_signing
+    bump_build_number
+    build_signed_app
+    upload_to_testflight(
+      skip_waiting_for_build_processing: true,
+      api_key: lane_context[SharedValues::APP_STORE_CONNECT_API_KEY]
+    )
+  end
+
+  desc "Build, sign and upload to App Store Connect. Does NOT submit for review. Usage: fastlane release version:0.2.0"
+  lane :release do |options|
+    version = options[:version] || ENV["RELEASE_VERSION"]
+    UI.user_error!("Pass version:X.Y.Z (got #{version.inspect})") unless version.to_s.match?(/\A\d+\.\d+\.\d+\z/)
+    require_secrets
+    check_metadata_has_no_placeholders if Dir.exist?(METADATA_DIR)
+    prepare_signing
+    increment_version_number(version_number: version, xcodeproj: PROJECT_PATH)
+    bump_build_number
+    build_signed_app
+    upload_to_app_store(
+      api_key: lane_context[SharedValues::APP_STORE_CONNECT_API_KEY],
+      submit_for_review: false,
+      force: true,
+      skip_screenshots: true,
+      skip_metadata: !Dir.exist?(METADATA_DIR),
+      precheck_include_in_app_purchases: false,
+      app_version: version
+    )
+  end
+
+  desc "Optional: App Store screenshots. Intentionally empty; no snapshot tooling is set up."
+  lane :screens do
+    UI.important("No screenshot tooling is configured. Nothing to do.")
+  end
+
+  private_lane :require_secrets do
+    missing = REQUIRED_ENV.reject { |name| ENV[name].to_s.strip != "" }
+    UI.user_error!("Missing secret(s): #{missing.join(', ')}. See docs/CI.md.") unless missing.empty?
+  end
+
+  private_lane :check_metadata_has_no_placeholders do
+    hits = Dir.glob("#{METADATA_DIR}/**/*.txt").select { |f| File.read(f).include?("TODO") }
+    UI.user_error!("Placeholders still present, fill them in before a release:\n#{hits.join("\n")}") unless hits.empty?
+  end
+
+  private_lane :prepare_signing do
+    app_store_connect_api_key(
+      key_id: ENV["ASC_KEY_ID"],
+      issuer_id: ENV["ASC_ISSUER_ID"],
+      key_content: ENV["ASC_KEY_CONTENT"],
+      is_key_content_base64: true,
+      in_house: false
+    )
+    setup_ci if ENV["CI"]
+    sh("xcodegen generate")
+    match(type: "appstore", readonly: true)
+    mapping = lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING]
+    UI.user_error!("match returned no provisioning profiles") if mapping.nil? || mapping.empty?
+
+    [[APP_TARGET, APP_ID], [WIDGET_TARGET, WIDGET_ID]].each do |target, bundle_id|
+      update_code_signing_settings(
+        path: PROJECT_PATH,
+        use_automatic_signing: false,
+        team_id: "84466DRA78",
+        code_sign_identity: "Apple Distribution",
+        profile_name: mapping.fetch(bundle_id),
+        targets: [target]
+      )
+    end
+  end
+
+  # Build number = CI run number, but never lower than the latest uploaded build + 1.
+  private_lane :bump_build_number do
+    run_number = ENV["GITHUB_RUN_NUMBER"].to_i
+    latest = begin
+      latest_testflight_build_number(app_identifier: APP_ID)
+    rescue StandardError
+      0
+    end
+    build = [run_number, latest.to_i + 1].max
+    UI.message("Build number: #{build}")
+    increment_build_number(build_number: build.to_s, xcodeproj: PROJECT_PATH)
+  end
+
+  private_lane :build_signed_app do
+    mapping = lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING]
+    build_app(
+      scheme: SCHEME,
+      project: PROJECT_PATH,
+      clean: true,
+      output_directory: "build",
+      export_method: "app-store",
+      export_options: {
+        signingStyle: "manual",
+        teamID: "84466DRA78",
+        provisioningProfiles: mapping
+      }
+    )
+  end
+end

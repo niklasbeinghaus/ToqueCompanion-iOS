@@ -1,0 +1,78 @@
+name: App Store submission
+
+# Manual only. Uploads the build and metadata to App Store Connect and leaves it
+# in "Prepare for Submission": a human presses Submit for Review in App Store Connect.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Marketing version to release, X.Y.Z (e.g. 0.2.0)'
+        required: true
+        type: string
+
+concurrency:
+  group: appstore-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  XCODE_VERSION: "27.2"
+
+jobs:
+  app-store:
+    name: Upload to App Store Connect (${{ inputs.version }})
+    runs-on: macos-26
+    timeout-minutes: 90
+    # Create this environment in GitHub with yourself as required reviewer to gate every upload.
+    environment: appstore-release
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
+      MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
+      MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+      MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate version input
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::version must look like X.Y.Z, got '$RELEASE_VERSION'"
+            exit 1
+          fi
+
+      - name: Check required secrets
+        run: scripts/require-secrets.sh ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_CONTENT MATCH_GIT_URL MATCH_PASSWORD
+
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          if [ -d "/Applications/Xcode_${XCODE_VERSION}.app" ]; then
+            sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          else
+            echo "::warning::Xcode ${XCODE_VERSION} not on this runner image; using the default Xcode."
+          fi
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: |
+          set -euo pipefail
+          command -v xcodegen >/dev/null || brew install xcodegen
+
+      - name: Set up Ruby and fastlane
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Test (same lane as local)
+        run: bundle exec fastlane test
+
+      - name: Build, sign and upload to App Store Connect (not submitted)
+        run: bundle exec fastlane release version:"$RELEASE_VERSION"

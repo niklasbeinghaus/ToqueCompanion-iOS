@@ -1,0 +1,4 @@
+# App identity for fastlane. Authentication is the App Store Connect API key
+# (ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_CONTENT), not an Apple ID password.
+app_identifier("app.toque.companion")
+team_id("84466DRA78")

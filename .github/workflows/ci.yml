@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer push or PR update supersedes the run still in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Xcode the project is written against. Used when the runner image ships it.
+  XCODE_VERSION: "27.2"
+
+jobs:
+  test-and-build:
+    name: Test and build (simulator, unsigned)
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          if [ -d "/Applications/Xcode_${XCODE_VERSION}.app" ]; then
+            sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          else
+            echo "::warning::Xcode ${XCODE_VERSION} not on this runner image; using the default Xcode."
+          fi
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: |
+          set -euo pipefail
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Cache SwiftPM
+        uses: actions/cache@v4
+        with:
+          path: |
+            ToqueKit/.build
+            ~/Library/Caches/org.swift.swiftpm
+          key: swiftpm-${{ runner.os }}-${{ hashFiles('project.yml', 'ToqueKit/Package.swift', 'ToqueKit/Package.resolved') }}
+          restore-keys: |
+            swiftpm-${{ runner.os }}-
+
+      - name: Cache DerivedData
+        uses: actions/cache@v4
+        with:
+          path: build/DerivedData
+          key: derivedata-${{ runner.os }}-${{ hashFiles('project.yml', 'ToqueKit/Package.swift', 'ToqueKit/Package.resolved') }}
+          restore-keys: |
+            derivedata-${{ runner.os }}-
+
+      - name: Run ToqueKit tests
+        working-directory: ToqueKit
+        run: swift test
+
+      - name: Build app for iOS Simulator (no signing)
+        run: |
+          xcodebuild \
+            -project ToqueCompanion.xcodeproj \
+            -scheme ToqueCompanion \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
