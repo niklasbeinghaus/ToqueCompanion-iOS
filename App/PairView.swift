@@ -67,6 +67,14 @@ struct PairView: View {
                     Text("On the robot: Settings › Phone › Pair a phone. The code is valid for 2 minutes.")
                 }
 
+                // The demo: a self-running cook on this phone, for trying the app without a robot. Nothing else changes.
+                Section {
+                    Button("Try a demo cook") { model.startDemo() }
+                        .buttonStyle(TextAction())
+                } footer: {
+                    Text("No robot needed. The demo cooks on this phone only: nothing is sent to a robot, and Pause and Resume work without the unlock.")
+                }
+
                 if let status {
                     Section { Text(status).font(.body) }
                 }

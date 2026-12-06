@@ -60,6 +60,20 @@ final class AppModel {
         storeError = String(localized: "The robot no longer accepts this phone. Pair again.")
     }
 
+    /// Starts the demo cook: a self-running cook on this phone, with no robot. Only offered while nothing is paired,
+    /// so a real robot and the demo never share the screen.
+    func startDemo() {
+        guard pairing == nil else { return }
+        live?.stop()
+        live = LiveModel(demo: DemoCook.Texts.localized, purchase: purchase)
+    }
+
+    /// Leaves the demo: its Live Activity ends with it, and the pairing screen comes back.
+    func endDemo() {
+        live?.stop()
+        live = nil
+    }
+
     private func setPairing(_ pairing: StoredPairing?) {
         self.pairing = pairing
         live?.cancelNudges()

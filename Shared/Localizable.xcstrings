@@ -9821,6 +9821,305 @@
           }
         }
       }
+    },
+    "Try a demo cook": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo-Kochvorgang ausprobieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try a demo cook"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essayer une cuisson de démonstration"
+          }
+        }
+      }
+    },
+    "No robot needed. The demo cooks on this phone only: nothing is sent to a robot, and Pause and Resume work without the unlock.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du brauchst keinen Roboter. Die Demo läuft nur auf diesem Telefon: Es wird nichts an einen Roboter gesendet, und Pause und Fortsetzen funktionieren ohne Freischaltung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No robot needed. The demo cooks on this phone only: nothing is sent to a robot, and Pause and Resume work without the unlock."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun robot n'est nécessaire. La démonstration ne tourne que sur ce téléphone : rien n'est envoyé à un robot, et Pause et Reprendre fonctionnent sans déverrouillage."
+          }
+        }
+      }
+    },
+    "Demo cook — no robot connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo-Kochvorgang — kein Roboter verbunden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo cook — no robot connected"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démonstration de cuisson — aucun robot connecté"
+          }
+        }
+      }
+    },
+    "Nothing is sent to a robot. Pause and Resume work here without the unlock, because there is no robot to command. The Live Activity has no buttons.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wird nichts an einen Roboter gesendet. Pause und Fortsetzen funktionieren hier ohne Freischaltung, weil kein Roboter gesteuert werden kann. Die Live-Aktivität hat keine Schaltflächen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is sent to a robot. Pause and Resume work here without the unlock, because there is no robot to command. The Live Activity has no buttons."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien n'est envoyé à un robot. Pause et Reprendre fonctionnent ici sans déverrouillage, car il n'y a aucun robot à commander. L'activité en direct n'a pas de boutons."
+          }
+        }
+      }
+    },
+    "Leave the demo": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo beenden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave the demo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitter la démonstration"
+          }
+        }
+      }
+    },
+    "Demo cook": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo-Kochvorgang"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo cook"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démonstration de cuisson"
+          }
+        }
+      }
+    },
+    "The demo has no robot to command.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Demo hat keinen Roboter, den sie steuern könnte."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The demo has no robot to command."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La démonstration n'a aucun robot à commander."
+          }
+        }
+      }
+    },
+    "Demo: a quick sauce": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo: eine schnelle Sauce"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo: a quick sauce"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démo : une sauce rapide"
+          }
+        }
+      }
+    },
+    "Melt the butter with the onion for one minute.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Butter mit der Zwiebel eine Minute schmelzen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melt the butter with the onion for one minute."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faire fondre le beurre avec l'oignon pendant une minute."
+          }
+        }
+      }
+    },
+    "Add the herbs, then tap Ready.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib die Kräuter dazu und tippe dann auf Fertig."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add the herbs, then tap Ready."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutez les herbes, puis appuyez sur Prêt."
+          }
+        }
+      }
+    },
+    "Stir in the cream and warm it for one minute.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Sahne unterrühren und eine Minute erwärmen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stir in the cream and warm it for one minute."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incorporer la crème et chauffer une minute."
+          }
+        }
+      }
+    },
+    "1 min · 60 °C · speed 3": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Min · 60 °C · Stufe 3"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 min · 60 °C · speed 3"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 min · 60 °C · vitesse 3"
+          }
+        }
+      }
+    },
+    "1 min · 80 °C · speed 2": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Min · 80 °C · Stufe 2"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 min · 80 °C · speed 2"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 min · 80 °C · vitesse 2"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

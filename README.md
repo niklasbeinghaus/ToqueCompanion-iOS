@@ -23,6 +23,13 @@ Toque Companion is not affiliated with, endorsed by or supported by Lidl, Silpio
 Toque Companion does not run the robot. The robot runs the Toque software, and the robot's own safety rules
 decide what it does. If the robot refuses a command, the app cannot override that.
 
+## Try it without a robot
+
+The pairing screen has **Try a demo cook**: a three-minute cook that runs on a synthetic state, through
+the same code path as a robot, including the Lock Screen activity. Nothing is sent anywhere, the unlock
+is off there because there is no machine to command, and a banner says so. It exists so a reviewer, a
+tester or a curious reader can see the app work without owning the hardware.
+
 ## Requirements
 
 - An iPhone running iOS 18 or later.

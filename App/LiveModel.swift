@@ -10,7 +10,15 @@ enum PhoneRename: Sendable {
     case refused(String)
 }
 
+/// The demo cook's clock and words. Held only in demo mode, where nothing reaches a robot.
+private struct DemoSession {
+    var clock: DemoCook.Clock
+    let texts: DemoCook.Texts
+}
+
 /// Follows the robot while the app is in the foreground, drives the phone's live screen, and keeps the Live Activity in step.
+/// In demo mode (`init(demo:purchase:)`) the same screen is fed by `DemoCook` instead: no client, no follower, no
+/// notifications, and every command changes the demo's clock only.
 @MainActor
 @Observable
 final class LiveModel {
@@ -25,17 +33,20 @@ final class LiveModel {
     private(set) var activityError: String?
     /// True once the system has refused notifications: the Live screen shows one line that points to Settings.
     private(set) var notificationsDenied = false
-    let pairing: StoredPairing
+    /// The paired robot. Nil in demo mode, which has no robot.
+    let pairing: StoredPairing?
     /// The purchase decides whether the Live Activity offers Pause and Resume. Read at each activity update.
     private let purchase: PurchaseModel
 
-    private let client: ToqueClient
-    private let follower: StateFollower
+    private let client: ToqueClient?
+    private let follower: StateFollower?
     private let onUnauthorized: @MainActor () -> Void
     private let nudges = NudgeScheduler()
     private var task: Task<Void, Never>?
     /// The notification settings are read once per foreground, the first time a job is on screen.
     private var notificationsChecked = false
+    /// Non-nil only in demo mode.
+    private var demo: DemoSession?
 
     init(pairing: StoredPairing, purchase: PurchaseModel, onUnauthorized: @escaping @MainActor () -> Void) {
         self.pairing = pairing
@@ -46,15 +57,35 @@ final class LiveModel {
         self.follower = StateFollower(client: client)
     }
 
-    var robotName: String { pairing.robotName }
+    /// The demo cook. It has no robot, so there is no client and no follower: nothing here can reach a robot.
+    init(demo texts: DemoCook.Texts, purchase: PurchaseModel) {
+        self.pairing = nil
+        self.purchase = purchase
+        self.onUnauthorized = {}
+        self.client = nil
+        self.follower = nil
+        self.demo = DemoSession(clock: DemoCook.Clock(startedAt: Date()), texts: texts)
+    }
 
-    /// The same client the follower uses, for the Recipes screens.
-    var api: ToqueClient { client }
+    /// True for the demo cook: the screen says so, and no command reaches a robot.
+    var isDemo: Bool { demo != nil }
+
+    var robotName: String { pairing?.robotName ?? String(localized: "Demo cook") }
+
+    /// The same client the follower uses, for the Recipes screens. Nil in demo mode.
+    var api: ToqueClient? { client }
+
+    /// The demo's own refusal for a command it does not offer: there is no robot to send it to.
+    private static var demoRefusal: String { String(localized: "The demo has no robot to command.") }
 
     func start() {
         guard task == nil else { return }
+        if isDemo {
+            startDemo()
+            return
+        }
+        guard let follower else { return }
         notificationsChecked = false
-        let follower = self.follower
         task = Task { [weak self] in
             for await event in follower.events() {
                 guard let self else { return }
@@ -66,6 +97,41 @@ final class LiveModel {
     func stop() {
         task?.cancel()
         task = nil
+        // The demo's Live Activity belongs to the demo: it ends when the demo stops, never left on the Lock Screen.
+        if isDemo { Task { await Self.endAll() } }
+    }
+
+    /// Feeds the demo's state to the screen once a second. A visible change (job, step, waiting, permissions) is sent
+    /// at once; the countdown and temperatures are refreshed every 10 s, since the screen counts down by itself.
+    private func startDemo() {
+        task = Task { [weak self] in
+            await Self.endAll()
+            var lastKey: String?
+            var tick = 0
+            while !Task.isCancelled {
+                guard let self else { return }
+                let now = Date()
+                if let demo = self.demo {
+                    let next = DemoCook.state(clock: demo.clock, now: now, texts: demo.texts)
+                    let key = DemoCook.visibleKey(next)
+                    if key != lastKey || tick % 10 == 0 {
+                        self.apply(next, at: now)
+                        lastKey = key
+                    }
+                }
+                tick += 1
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    /// A demo command: the clock changes, and the screen gets the new state at once.
+    private func demoCommand(_ change: (inout DemoCook.Clock, Date) -> Void) {
+        guard var session = demo else { return }
+        let now = Date()
+        change(&session.clock, now)
+        demo = session
+        apply(DemoCook.state(clock: session.clock, now: now, texts: session.texts), at: now)
     }
 
     /// Unpairing: the robot's pending nudges are removed. Stopping alone keeps them, since they must fire while suspended.
@@ -91,6 +157,17 @@ final class LiveModel {
 
     /// Pause, resume or stop. A refusal is kept for the screen, as a sentence made from the robot's code.
     func send(_ kind: ControlKind) {
+        if isDemo {
+            switch kind {
+            case .pause: demoCommand { clock, now in clock.pause(at: now) }
+            case .resume: demoCommand { clock, now in clock.resume(at: now) }
+            case .stop: demoCommand { clock, now in clock.stop(at: now) }
+            case .ready: demoCommand { clock, now in clock.ready(at: now) }
+            }
+            commandRefusal = nil
+            return
+        }
+        guard let client else { return }
         Task {
             do {
                 switch kind {
@@ -111,6 +188,8 @@ final class LiveModel {
     /// Starts a manual cooking the cook set up. Returns the refusal as a sentence, or nil when the robot accepted it.
     /// The caller keeps its own values and in-flight state: nothing is kept here.
     func startManual(_ request: StartRequest) async -> String? {
+        if isDemo { return Self.demoRefusal }
+        guard let client else { return Self.demoRefusal }
         do {
             _ = try await client.start(request)
             return nil
@@ -123,6 +202,8 @@ final class LiveModel {
 
     /// Changes the running or paused manual cooking. Returns the refusal as a sentence, or nil when accepted.
     func adjustManual(_ request: AdjustRequest) async -> String? {
+        if isDemo { return Self.demoRefusal }
+        guard let client else { return Self.demoRefusal }
         do {
             _ = try await client.adjust(request)
             return nil
@@ -136,6 +217,11 @@ final class LiveModel {
     /// Tares the scale. Disabled while it is on its way; a refusal is kept for the weigh surface.
     func tare() {
         guard !tareInFlight else { return }
+        if isDemo {
+            tareRefusal = Self.demoRefusal
+            return
+        }
+        guard let client else { return }
         tareInFlight = true
         Task {
             defer { tareInFlight = false }
@@ -152,6 +238,13 @@ final class LiveModel {
 
     /// Closes the ended job the robot still shows (its OK button). A refusal is kept for the screen.
     func clearEnded() {
+        if isDemo {
+            // Clearing the demo's last activity starts the cook again from the first step.
+            demoCommand { clock, now in clock.restart(at: now) }
+            commandRefusal = nil
+            return
+        }
+        guard let client else { return }
         Task {
             do {
                 _ = try await client.clear()
@@ -166,6 +259,12 @@ final class LiveModel {
 
     /// Stops the guided recipe open on the robot. A refusal is kept for the screen.
     func stopRecipe() {
+        if isDemo {
+            demoCommand { clock, now in clock.stop(at: now) }
+            commandRefusal = nil
+            return
+        }
+        guard let client else { return }
         Task {
             do {
                 _ = try await client.stopRecipe()
@@ -181,6 +280,8 @@ final class LiveModel {
     /// Changes the robot's colour and/or theme. Returns the refusal as a sentence, or nil when the robot accepted it.
     /// The new look comes back in the next state, so nothing is kept here.
     func setAppearance(accent: String?, theme: String?) async -> String? {
+        if isDemo { return Self.demoRefusal }
+        guard let client else { return Self.demoRefusal }
         do {
             _ = try await client.setAppearance(accent: accent, theme: theme)
             return nil
@@ -191,6 +292,8 @@ final class LiveModel {
 
     /// Gives this phone a name on the robot. The reply is the phone as the robot now knows it.
     func renamePhone(_ name: String) async -> PhoneRename {
+        if isDemo { return .refused(Self.demoRefusal) }
+        guard let client else { return .refused(Self.demoRefusal) }
         do {
             return .renamed(try await client.renamePhone(name))
         } catch {
@@ -206,11 +309,7 @@ final class LiveModel {
         switch event {
         case .state(let newState):
             let received = Date()
-            state = newState
-            syncedAt = received
-            reachable = true
-            lastFailure = nil
-            syncActivity()
+            apply(newState, at: received)
             checkNotifications(jobSeen: newState.job != nil)
             nudges.sync(newState, syncedAt: received)
         case .reachable:
@@ -222,6 +321,21 @@ final class LiveModel {
         case .unauthorized:
             onUnauthorized()
         }
+    }
+
+    /// Puts a state on the screen, for the robot and the demo alike. The Live Activity follows it.
+    private func apply(_ newState: StateWire, at received: Date) {
+        state = newState
+        syncedAt = received
+        reachable = true
+        lastFailure = nil
+        syncActivity()
+    }
+
+    /// What the robot waits for, in words. The demo's hand step has its own sentence: the robot's button name would be wrong there.
+    func waitingText(_ code: String) -> UIText? {
+        if let demo, code == "hand" { return .verbatim(demo.texts.handPrompt) }
+        return RobotText.waiting(code, language: state?.robot.language ?? "")
     }
 
     /// Called when the purchase changed: the card shows or drops its Pause and Resume buttons at once.
@@ -270,7 +384,7 @@ final class LiveModel {
         }
         do {
             _ = try Activity.request(
-                attributes: ToqueActivityAttributes(robotName: pairing.robotName),
+                attributes: ToqueActivityAttributes(robotName: robotName),
                 content: ActivityContent(state: content, staleDate: staleDate),
                 pushType: nil)
             activityError = nil

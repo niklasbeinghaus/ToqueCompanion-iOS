@@ -198,13 +198,12 @@ struct DiagnosticsView: View {
     }
 
     private var report: String {
-        let pairing = live.pairing
         return DiagnosticsReport.text(DiagnosticsReport.Input(
             created: Date(),
             appVersion: DiagnosticsReport.appVersion,
-            robotName: pairing.robotName,
-            host: pairing.config.host,
-            port: pairing.config.port,
+            robotName: live.robotName,
+            host: live.pairing?.config.host ?? "",
+            port: live.pairing?.config.port ?? 0,
             state: live.state,
             clock: RobotClock(state: live.state, syncedAt: live.syncedAt),
             syncedAt: live.syncedAt,
@@ -216,7 +215,8 @@ struct DiagnosticsView: View {
 
     private func loadJournal() async {
         do {
-            let page = try await live.api.journal(after: 0, limit: 50)
+            guard let api = live.api else { return }
+            let page = try await api.journal(after: 0, limit: 50)
             journal = page.entries
             journalFailure = nil
         } catch {

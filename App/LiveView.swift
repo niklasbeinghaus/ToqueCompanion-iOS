@@ -7,6 +7,8 @@ import UIKit
 struct LiveView: View {
     let model: LiveModel
     let onSettings: () -> Void
+    /// Demo only: leaves the demo cook and returns to pairing.
+    let onLeaveDemo: () -> Void
     @State private var dismissedWaiting: String?
     @State private var showCounter = false
     @State private var showRecipes = false
@@ -22,6 +24,10 @@ struct LiveView: View {
     @Environment(\.openURL) private var openURL
 
     static let waitingFor: Set<String> = ["weigh", "hand", "launch", "hot_blend", "finish"]
+
+    /// The phone's command gate, as one check. The demo cook has no robot to command, so its gate is off: that is the one
+    /// difference from a paired phone, and the demo banner says so.
+    private var canCommand: Bool { purchase.canCommand || model.isDemo }
 
     var body: some View {
         NavigationStack {
@@ -55,42 +61,45 @@ struct LiveView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     HStack(spacing: 0) {
-                        Button {
-                            showRecipes = true
-                        } label: {
-                            Image(systemName: "book.closed")
-                                .font(.title3)
-                                .frame(minWidth: 44, minHeight: 44)
+                        // The demo has no robot: recipes and settings belong to a paired robot and are not offered.
+                        if !model.isDemo {
+                            Button {
+                                showRecipes = true
+                            } label: {
+                                Image(systemName: "book.closed")
+                                    .font(.title3)
+                                    .frame(minWidth: 44, minHeight: 44)
+                            }
+                            .accessibilityLabel(Text("Recipes"))
+                            Button(action: onSettings) {
+                                Image(systemName: "gearshape")
+                                    .font(.title3)
+                                    .frame(minWidth: 44, minHeight: 44)
+                            }
+                            .accessibilityLabel(Text("Settings"))
                         }
-                        .accessibilityLabel(Text("Recipes"))
-                        Button(action: onSettings) {
-                            Image(systemName: "gearshape")
-                                .font(.title3)
-                                .frame(minWidth: 44, minHeight: 44)
-                        }
-                        .accessibilityLabel(Text("Settings"))
                     }
                 }
             }
             .sheet(isPresented: $showRecipes) {
-                NavigationStack {
-                    RecipesView(client: model.api, language: model.state?.robot.language ?? "",
-                                waitingRecipeId: model.state?.waiting?.recipeId)
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button("Done") { showRecipes = false }
+                if let api = model.api {
+                    NavigationStack {
+                        RecipesView(client: api, language: model.state?.robot.language ?? "",
+                                    waitingRecipeId: model.state?.waiting?.recipeId)
+                            .toolbar {
+                                ToolbarItem(placement: .confirmationAction) {
+                                    Button("Done") { showRecipes = false }
+                                }
                             }
-                        }
+                    }
+                    .preferredColorScheme(.dark)
+                    .tint(Theme.accent)
                 }
-                .preferredColorScheme(.dark)
-                .tint(Theme.accent)
             }
             .sheet(isPresented: waitingPresented) {
                 WaitingSheet(
-                    instruction: model.state?.session.flatMap {
-                        RobotText.waiting($0.waitingFor, language: model.state?.robot.language ?? "")
-                    },
-                    status: Controls.status(.ready, in: model.state),
+                    instruction: model.state?.session.flatMap { model.waitingText($0.waitingFor) },
+                    status: model.isDemo ? ControlStatus(enabled: true) : Controls.status(.ready, in: model.state),
                     onReady: { model.send(.ready) },
                     onDismiss: { dismissedWaiting = model.state?.session?.waitingFor }
                 )
@@ -141,6 +150,7 @@ struct LiveView: View {
     @ViewBuilder
     private func screen(now: Date, viewport: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 16) {
+            if model.isDemo { demoBanner }
             attention
             if let job = model.state?.job, let syncedAt = model.syncedAt {
                 jobHero(job: job, syncedAt: syncedAt, now: now, viewport: viewport)
@@ -154,6 +164,29 @@ struct LiveView: View {
             actions
         }
         .frame(maxWidth: .infinity, minHeight: viewport, alignment: .topLeading)
+    }
+
+    /// The demo's one line that says what this is, and the way out. It is the first thing on the screen, for the whole demo.
+    /// The purchase is named here too: in the demo the gate is off, and that is said, not hidden.
+    private var demoBanner: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label {
+                Text("Demo cook — no robot connected")
+            } icon: {
+                Image(systemName: "play.rectangle")
+            }
+            .font(.headline)
+            .foregroundStyle(Theme.text)
+            Text("Nothing is sent to a robot. Pause and Resume work here without the unlock, because there is no robot to command. The Live Activity has no buttons.")
+                .font(.body)
+                .foregroundStyle(Theme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Leave the demo") { onLeaveDemo() }
+                .buttonStyle(TextAction())
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     /// The only line the header shows about the robot, and only when it matters: the phone is out of reach, the link is
@@ -193,7 +226,7 @@ struct LiveView: View {
     /// The adjust gate when a manual cooking runs or is paused, the only job the readings and the time can change.
     /// Nil for any other job: then nothing is tappable and no line is shown.
     private func adjustStatus(_ job: JobWire) -> ControlStatus? {
-        guard let state = model.state, Self.isManualRunning(job) else { return nil }
+        guard !model.isDemo, let state = model.state, Self.isManualRunning(job) else { return nil }
         return Self.permissionStatus(state.can.adjust)
     }
 
@@ -331,7 +364,7 @@ struct LiveView: View {
                     label: String(localized: "Weight"),
                     value: "\(machine.weightG) g",
                     note: nil,
-                    onTap: { reading = .scale },
+                    onTap: model.isDemo ? nil : { reading = .scale },
                     hint: "Tare")
             }
         }
@@ -360,24 +393,27 @@ struct LiveView: View {
                 Text("Nothing running")
                     .font(.largeTitle.weight(.semibold))
                     .foregroundStyle(Theme.text)
-                if state.last == nil && state.suspendedSession == nil {
+                if state.last == nil && state.suspendedSession == nil && !model.isDemo {
                     Text("Start a recipe or program on the robot. It shows up here.")
                         .font(.body)
                         .foregroundStyle(Theme.secondary)
                 }
                 // The phone can start a manual cooking: the sheet shows the robot's bounds and sends nothing before Start.
-                Button {
-                    showManual = true
-                } label: {
-                    Text("Cook by hand")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(Theme.text)
-                        .padding(.horizontal, 18)
-                        .frame(minHeight: 44)
-                        .background(Theme.surface, in: Capsule())
+                // The demo has no robot to start one on, so the button is not offered there.
+                if !model.isDemo {
+                    Button {
+                        showManual = true
+                    } label: {
+                        Text("Cook by hand")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(Theme.text)
+                            .padding(.horizontal, 18)
+                            .frame(minHeight: 44)
+                            .background(Theme.surface, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 4)
                 }
-                .buttonStyle(.plain)
-                .padding(.top, 4)
             } else {
                 Text("Connecting to the robot…")
                     .font(.title2.weight(.semibold))
@@ -390,7 +426,7 @@ struct LiveView: View {
     @ViewBuilder
     private var waitingStrip: some View {
         if let waiting = model.state?.session?.waitingFor, Self.waitingFor.contains(waiting),
-           let text = RobotText.waiting(waiting, language: model.state?.robot.language ?? "") {
+           let text = model.waitingText(waiting) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: Self.waitingSymbol(waiting))
                     .font(.title3)
@@ -425,7 +461,7 @@ struct LiveView: View {
                 tare: Self.permissionStatus(state.can.tare),
                 tareInFlight: model.tareInFlight,
                 tareRefusal: model.tareRefusal,
-                onTare: { unlock.command(unlocked: purchase.canCommand) { model.tare() } })
+                onTare: { unlock.command(unlocked: canCommand) { model.tare() } })
         }
     }
 
@@ -439,7 +475,7 @@ struct LiveView: View {
                     activity: last,
                     clock: RobotClock(state: state, syncedAt: model.syncedAt),
                     clear: Self.permissionStatus(state.can.clear),
-                    onClear: { unlock.command(unlocked: purchase.canCommand) { model.clearEnded() } })
+                    onClear: { unlock.command(unlocked: canCommand) { model.clearEnded() } })
             }
             if state.job == nil, let suspended = state.suspendedSession {
                 SuspendedRecipeCard(session: suspended)
@@ -478,7 +514,7 @@ struct LiveView: View {
             // While the cooking runs, Pause is the only action. Stop only shows once it is paused.
             if let kind = Self.primaryKind(jobState) {
                 let status = Controls.status(kind, in: state)
-                Button(Self.title(kind)) { unlock.command(unlocked: purchase.canCommand) { model.send(kind) } }
+                Button(Self.title(kind)) { unlock.command(unlocked: canCommand) { model.send(kind) } }
                     .buttonStyle(PrimaryPill())
                     .disabled(!status.enabled)
                 if !status.enabled, let reason = status.reason {
@@ -488,7 +524,7 @@ struct LiveView: View {
             if Self.showsStop(jobState) {
                 // Secondary to Resume, and confirmed before it is sent: a mis-tap cannot cancel a running cooking.
                 let status = Controls.status(.stop, in: state)
-                Button(Self.title(.stop)) { unlock.command(unlocked: purchase.canCommand) { confirmStopCooking = true } }
+                Button(Self.title(.stop)) { unlock.command(unlocked: canCommand) { confirmStopCooking = true } }
                     .buttonStyle(TextAction())
                     .disabled(!status.enabled)
                 if !status.enabled, let reason = status.reason {
@@ -498,7 +534,7 @@ struct LiveView: View {
             if state?.session != nil, !Self.isRunning(jobState) {
                 // Secondary: the whole guided recipe, not only the running step. Shown when nothing runs or it is paused.
                 let status = state.map { Self.permissionStatus($0.can.stopRecipe) } ?? ControlStatus(enabled: false)
-                Button("Stop the recipe") { unlock.command(unlocked: purchase.canCommand) { confirmStopRecipe = true } }
+                Button("Stop the recipe") { unlock.command(unlocked: canCommand) { confirmStopRecipe = true } }
                     .buttonStyle(TextAction())
                     .disabled(!status.enabled)
                 if !status.enabled, let reason = status.reason {
@@ -532,7 +568,7 @@ struct LiveView: View {
     /// True when the robot would take a command this phone holds back (Pause, Resume, Stop, stop the recipe, Clear,
     /// Tare) and the purchase is missing. Only then the screen explains the lock, once.
     private var lockedAvailable: Bool {
-        guard !purchase.canCommand, let state = model.state else { return false }
+        guard !canCommand, let state = model.state else { return false }
         let jobState = state.job?.state ?? ""
         if let kind = Self.primaryKind(jobState), Controls.status(kind, in: state).enabled { return true }
         if Self.showsStop(jobState), Controls.status(.stop, in: state).enabled { return true }

@@ -29,7 +29,7 @@ struct RootView: View {
     var body: some View {
         Group {
             if let live = model.live {
-                LiveView(model: live, onSettings: { showSettings = true })
+                LiveView(model: live, onSettings: { showSettings = true }, onLeaveDemo: { model.endDemo() })
                     .onAppear { live.start() }
                     .sheet(isPresented: $showSettings) {
                         SettingsView(model: model)

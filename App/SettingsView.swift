@@ -32,10 +32,10 @@ struct SettingsView: View {
                         }
                         LabeledContent("Address") { Text("\(pairing.config.host):\(pairing.config.port)") }
                         LabeledContent("Robot id") { Text(pairing.config.robotId ?? "-").font(.footnote.monospaced()) }
-                        if let live = model.live {
+                        if let live = model.live, let api = live.api {
                             NavigationLink {
                                 JournalView(
-                                    client: live.api,
+                                    client: api,
                                     robotName: live.robotName,
                                     language: live.state?.robot.language ?? "",
                                     clock: RobotClock(state: live.state, syncedAt: live.syncedAt),
