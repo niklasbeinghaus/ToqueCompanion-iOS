@@ -15,13 +15,13 @@ typealias JobContent = ToqueActivityAttributes.ContentState
 struct ToqueJobLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ToqueActivityAttributes.self) { context in
-            LockScreenJobView(state: context.state)
+            LockScreenJobView(state: context.state, isStale: context.isStale)
                 .activityBackgroundTint(Color.black.opacity(0.8))
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    JobActionControl(state: context.state)
+                    if !context.isStale { JobActionControl(state: context.state) }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     CountdownText(state: context.state)
@@ -193,15 +193,18 @@ struct JobActionControl: View {
 /// fixed rows still fit; the message drops to one line above `large`, so the card never grows past the cap.
 struct LockScreenJobView: View {
     let state: JobContent
+    /// The system marks a card stale once its end has passed without a newer update: no action is offered then.
+    var isStale = false
 
     var body: some View {
-        LockScreenCard(state: state)
+        LockScreenCard(state: state, isStale: isStale)
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }
 
 private struct LockScreenCard: View {
     let state: JobContent
+    let isStale: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -211,7 +214,13 @@ private struct LockScreenCard: View {
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
                 Spacer(minLength: 0)
-                if let word = state.statusWord {
+                if isStale {
+                    Text("Updated \(state.syncedAt, style: .relative)")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                } else if let word = state.statusWord {
                     Text(word)
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(.orange)
@@ -226,7 +235,7 @@ private struct LockScreenCard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Spacer(minLength: 0)
-                JobActionControl(state: state)
+                if !isStale { JobActionControl(state: state) }
             }
 
             if let numbers = state.numbersLine {

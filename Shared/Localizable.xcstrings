@@ -9408,29 +9408,6 @@
         }
       }
     },
-    "The purchase could not be verified. Nothing was charged to you.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The purchase could not be verified. Nothing was charged to you."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Kauf konnte nicht bestätigt werden. Dir wurde nichts berechnet."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L'achat n'a pas pu être vérifié. Aucun montant ne vous a été débité."
-          }
-        }
-      }
-    },
     "The purchase is waiting for approval. It unlocks once it goes through.": {
       "extractionState": "manual",
       "localizations": {
@@ -10209,6 +10186,121 @@
           "stringUnit": {
             "state": "translated",
             "value": "Réessayer"
+          }
+        }
+      }
+    },
+    "The purchase could not be verified. Try Restore purchase, or contact Apple if you were charged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The purchase could not be verified. Try Restore purchase, or contact Apple if you were charged."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kauf konnte nicht bestätigt werden. Versuche „Kauf wiederherstellen“ oder wende dich an Apple, falls dir etwas berechnet wurde."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'achat n'a pas pu être vérifié. Essayez « Restaurer l'achat » ou contactez Apple si vous avez été débité."
+          }
+        }
+      }
+    },
+    "The robot sent no ingredient lines for this recipe. The list keeps its current lines.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The robot sent no ingredient lines for this recipe. The list keeps its current lines."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter hat für dieses Rezept keine Zutaten geschickt. Die Liste behält ihre bisherigen Zeilen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot n'a envoyé aucune ligne d'ingrédient pour cette recette. La liste garde ses lignes actuelles."
+          }
+        }
+      }
+    },
+    "A reminder could not be scheduled. Check the notification settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A reminder could not be scheduled. Check the notification settings."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Erinnerung konnte nicht geplant werden. Prüfe die Mitteilungseinstellungen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un rappel n'a pas pu être programmé. Vérifiez les réglages des notifications."
+          }
+        }
+      }
+    },
+    "The report also lists recipe names from the robot's journal and what it waits for. It is shared only when you tap Share.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The report also lists recipe names from the robot's journal and what it waits for. It is shared only when you tap Share."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Bericht enthält auch Rezeptnamen aus dem Journal des Roboters und worauf er wartet. Er wird nur geteilt, wenn du auf Teilen tippst."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le rapport contient aussi les noms des recettes du journal du robot et ce qu'il attend. Il n'est partagé que si vous touchez Partager."
+          }
+        }
+      }
+    },
+    "Updated %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktualisiert %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mis à jour %@"
           }
         }
       }

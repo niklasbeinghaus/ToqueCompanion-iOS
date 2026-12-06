@@ -555,6 +555,9 @@ struct LiveView: View {
             if let error = model.activityError {
                 note(symbol: "bell.slash", text: error)
             }
+            if let nudgeError = model.nudgeError {
+                note(symbol: "bell.slash", text: nudgeError)
+            }
             if model.notificationsDenied {
                 notificationsOff
             }

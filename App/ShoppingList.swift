@@ -72,6 +72,11 @@ final class ShoppingListStore {
                     group: group.title, text: text, inBasket: false))
             }
         }
+        // An empty reply must not wipe the lines the recipe already has: they are kept, and the screen is told why.
+        guard !fresh.isEmpty else {
+            storeError = String(localized: "The robot sent no ingredient lines for this recipe. The list keeps its current lines.")
+            return
+        }
         items = items.filter { $0.recipeId != detail.id } + fresh
         save()
     }
@@ -141,9 +146,10 @@ final class ShoppingListStore {
         do {
             items = try JSONDecoder().decode([ShoppingItem].self, from: data)
         } catch {
-            // Set the unreadable file aside, so that the next save does not write over it.
-            let aside = fileURL.deletingPathExtension().appendingPathExtension("unreadable.json")
-            try? FileManager.default.removeItem(at: aside)
+            // Set the unreadable file aside under its own time stamp, so that neither the next save nor an earlier
+            // rescue is written over.
+            let stamp = Int(Date().timeIntervalSince1970 * 1000)
+            let aside = fileURL.deletingPathExtension().appendingPathExtension("unreadable-\(stamp).json")
             try? FileManager.default.moveItem(at: fileURL, to: aside)
             storeError = String(localized: "The saved shopping list could not be read and was set aside.")
         }

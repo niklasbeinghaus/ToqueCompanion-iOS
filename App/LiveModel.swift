@@ -43,6 +43,10 @@ final class LiveModel {
     private let onUnauthorized: @MainActor () -> Void
     private let nudges = NudgeScheduler()
     private var task: Task<Void, Never>?
+    /// The control buttons on their way to the robot. A kind already listed is not sent again.
+    private var commandsInFlight: Set<ControlKind> = []
+    /// Each Live Activity change runs after the previous one, so two quick updates cannot land out of order.
+    private var activityQueue: Task<Void, Never>?
     /// The notification settings are read once per foreground, the first time a job is on screen.
     private var notificationsChecked = false
     /// Non-nil only in demo mode.
@@ -139,6 +143,14 @@ final class LiveModel {
         nudges.cancelAll()
     }
 
+    /// The pairing this model follows is being replaced or forgotten: its Live Activity ends with it.
+    func endActivities() {
+        enqueueActivity { await Self.endAll() }
+    }
+
+    /// A nudge the system refused to schedule, for the cook screen. Nil when the last nudges were scheduled.
+    var nudgeError: String? { nudges.failure }
+
     /// Asks for notification permission the first time a cook is actually on screen, never at launch.
     /// A refusal is only recorded, never asked for again.
     private func checkNotifications(jobSeen: Bool) {
@@ -168,7 +180,11 @@ final class LiveModel {
             return
         }
         guard let client else { return }
+        // A second tap while the first is on its way is dropped: the robot would answer the same command twice.
+        guard !commandsInFlight.contains(kind) else { return }
+        commandsInFlight.insert(kind)
         Task {
+            defer { commandsInFlight.remove(kind) }
             do {
                 switch kind {
                 case .pause: _ = try await client.pause()
@@ -356,11 +372,20 @@ final class LiveModel {
             let content = ActivityContent(
                 state: ToqueActivityAttributes.ContentState(values, wire: state, unlocked: purchase.canCommand),
                 staleDate: values.endsAt)
-            Task { await Self.update(content) }
+            enqueueActivity { await Self.update(content) }
         case .end:
-            Task { await Self.endAll() }
+            enqueueActivity { await Self.endAll() }
         case .none:
             break
+        }
+    }
+
+    /// Runs one Live Activity change after the previous queued one has finished.
+    private func enqueueActivity(_ work: @escaping @Sendable () async -> Void) {
+        let previous = activityQueue
+        activityQueue = Task {
+            await previous?.value
+            await work()
         }
     }
 

@@ -39,6 +39,12 @@ final class RecipeImageLoader {
         }
     }
 
+    /// Gives the pictures of one robot back: the memory cache and the disk cache. Used when the paired robot changes.
+    func clear() {
+        memory.removeAllObjects()
+        if let directory = Self.directory { try? FileManager.default.removeItem(at: directory) }
+    }
+
     // MARK: Disk
 
     private static var directory: URL? {
