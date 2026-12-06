@@ -36,7 +36,7 @@ jobs:
       PROFILE_NAME_WIDGET: ${{ secrets.PROFILE_NAME_WIDGET }}
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Check required secrets (fails before anything is built)
         run: scripts/require-secrets.sh
