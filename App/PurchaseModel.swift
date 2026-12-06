@@ -14,6 +14,8 @@ final class PurchaseModel {
     private(set) var unlocked = false
     /// Nil until the store has answered with the product, or when it cannot be reached.
     private(set) var product: Product?
+    /// True while the product is being fetched. Starts true, because the first fetch runs at launch.
+    private(set) var loadingProduct = true
     private(set) var purchasing = false
     /// The last outcome in words, shown under the Restore and Buy buttons. Nil when there is nothing to say.
     private(set) var message: String?
@@ -44,7 +46,10 @@ final class PurchaseModel {
         onChange?()
     }
 
+    /// Fetches the product. Nil afterwards when the store cannot be reached or does not list the product.
     func loadProduct() async {
+        loadingProduct = true
+        defer { loadingProduct = false }
         do {
             product = try await Product.products(for: [CommandEntitlement.productID]).first
         } catch {

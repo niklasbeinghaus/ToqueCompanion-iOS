@@ -49,7 +49,8 @@ private struct UnlockSheetModifier: ViewModifier {
         content.sheet(isPresented: $prompt.presented, onDismiss: { prompt.dismissed() }) {
             UnlockSheet(prompt: prompt)
                 .environment(purchase)
-                .presentationDetents([.medium])
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
         }
     }
 }
@@ -62,56 +63,73 @@ struct UnlockSheet: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text("Unlock to control the robot")
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(Theme.text)
-                .fixedSize(horizontal: false, vertical: true)
-            Text("Watching the robot stays free. Pausing, resuming, stopping, cooking by hand, adjusting, tare and sending recipes from this phone need one purchase. It is paid once: no subscription, no trial.")
-                .font(.body)
-                .foregroundStyle(Theme.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Button {
-                Task {
-                    if await purchase.purchase() { prompt.completed() }
-                }
-            } label: {
-                Text(buyTitle)
-            }
-            .buttonStyle(PrimaryPill())
-            .disabled(purchase.product == nil || purchase.purchasing)
-            if let message = purchase.message {
-                Text(message)
-                    .font(.body)
-                    .foregroundStyle(Theme.alert)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Button("Have a code? Redeem it") {
-                Task { await purchase.redeemCode() }
-            }
-            .buttonStyle(TextAction())
-            .disabled(purchase.purchasing)
-            Button("Restore purchase") {
-                Task {
-                    await purchase.restore()
-                    if purchase.unlocked { prompt.completed() }
-                }
-            }
-            .buttonStyle(TextAction())
-            .disabled(purchase.purchasing)
-            HStack {
-                Button("Privacy") {
-                    openURL(LegalLinks.privacy)
-                }
-                .buttonStyle(TextAction())
-                Spacer()
-                Button("Not now") { dismiss() }
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    Text("Unlock to control the robot")
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(Theme.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Watching the robot stays free. Pausing, resuming, stopping, cooking by hand, adjusting, tare and sending recipes from this phone need one purchase. It is paid once: no subscription, no trial.")
+                        .font(.body)
+                        .foregroundStyle(Theme.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button {
+                        Task {
+                            if await purchase.purchase() { prompt.completed() }
+                        }
+                    } label: {
+                        Text(buyTitle)
+                    }
+                    .buttonStyle(PrimaryPill())
+                    .disabled(purchase.product == nil || purchase.purchasing)
+                    if purchase.product == nil, !purchase.loadingProduct {
+                        Text("The price could not be loaded. Check your connection and try again.")
+                            .font(.body)
+                            .foregroundStyle(Theme.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button("Retry") {
+                            Task { await purchase.loadProduct() }
+                        }
+                        .buttonStyle(TextAction())
+                    }
+                    if let message = purchase.message {
+                        Text(message)
+                            .font(.body)
+                            .foregroundStyle(Theme.alert)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Button("Have a code? Redeem it") {
+                        Task { await purchase.redeemCode() }
+                    }
                     .buttonStyle(TextAction())
+                    .disabled(purchase.purchasing)
+                    Button("Restore purchase") {
+                        Task {
+                            await purchase.restore()
+                            if purchase.unlocked { prompt.completed() }
+                        }
+                    }
+                    .buttonStyle(TextAction())
+                    .disabled(purchase.purchasing)
+                    HStack {
+                        Button("Privacy") {
+                            openURL(LegalLinks.privacy)
+                        }
+                        .buttonStyle(TextAction())
+                        Spacer()
+                        Button("Not now") { dismiss() }
+                            .buttonStyle(TextAction())
+                    }
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .background(Theme.background.ignoresSafeArea())
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Theme.background, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
         }
-        .padding(24)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.background.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .tint(Theme.accent)
         .onChange(of: purchase.unlocked) { _, unlocked in
@@ -119,10 +137,13 @@ struct UnlockSheet: View {
         }
     }
 
-    /// "Unlock for €4.99" with the price the App Store shows; "Unlock" while the product has not loaded.
+    /// "Unlock for €4.99" with the price the App Store shows. Until then the button says why it is off.
     private var buyTitle: String {
-        guard let product = purchase.product else { return String(localized: "Unlock") }
-        return String(localized: "Unlock for \(product.displayPrice)")
+        if let product = purchase.product {
+            return String(localized: "Unlock for \(product.displayPrice)")
+        }
+        if purchase.loadingProduct { return String(localized: "Fetching the price…") }
+        return String(localized: "Price unavailable")
     }
 }
 
