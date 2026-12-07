@@ -1,5 +1,7 @@
 # Toque Companion for iOS
 
+<a href="https://apps.apple.com/app/id6843776867"><img src="docs/assets/app-store-badge.svg" alt="Download on the App Store" height="40"></a>
+
 Toque Companion is a native iOS app for the Toque software on a Monsieur Cuisine kitchen robot. From an
 iPhone it shows what the robot is cooking, pauses, resumes or stops a cook, shows the robot's recipes and
 journal, keeps a shopping list, and answers spoken questions while the app is open.
