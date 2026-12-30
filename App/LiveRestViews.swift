@@ -74,12 +74,11 @@ struct WeighSurface: View {
     }
 }
 
-/// What the robot did last, with its outcome in words and a symbol. Clear closes it on the robot, and only when the
-/// robot allows it; otherwise the robot's reason is printed under the button.
+/// What the robot did last. Historical entries have no Clear action.
 struct LastActivityCard: View {
     let activity: ActivityWire
     let clock: RobotClock
-    let clear: ControlStatus
+    let clear: ControlStatus?
     let onClear: () -> Void
 
     var body: some View {
@@ -106,13 +105,15 @@ struct LastActivityCard: View {
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Button("Clear") { onClear() }
-                .buttonStyle(PrimaryPill())
-                .disabled(!clear.enabled)
-            if !clear.enabled, let reason = clear.reason {
-                Text(reason.localized)
-                    .font(.body)
-                    .foregroundStyle(Theme.secondary)
+            if let clear {
+                Button("Clear") { onClear() }
+                    .buttonStyle(PrimaryPill())
+                    .disabled(!clear.enabled)
+                if !clear.enabled, let reason = clear.reason {
+                    Text(reason.localized)
+                        .font(.body)
+                        .foregroundStyle(Theme.secondary)
+                }
             }
         }
         .padding(16)

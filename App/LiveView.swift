@@ -154,8 +154,10 @@ struct LiveView: View {
             attention
             if let job = model.state?.job, let syncedAt = model.syncedAt {
                 jobHero(job: job, syncedAt: syncedAt, now: now, viewport: viewport)
-            } else {
+            } else if model.state?.session == nil {
                 idleHero
+            } else if !model.isDemo {
+                manualCookButton
             }
             waitingStrip
             weighSurface
@@ -189,9 +191,7 @@ struct LiveView: View {
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
-    /// The only line the header shows about the robot, and only when it matters: the phone is out of reach, the link is
-    /// not ready, or the robot reports a fault. In the normal state (link ready, no fault) nothing is shown. The robot's
-    /// name is in Settings, and the job's state and kind are one line above the ring.
+    /// Connection problems and robot faults stay visible whether a cook is running or not.
     @ViewBuilder
     private var attention: some View {
         if !model.reachable {
@@ -385,41 +385,60 @@ struct LiveView: View {
         }
     }
 
-    /// Nothing is running: say so, and point at the robot (the phone never starts a job). What the robot did last and
-    /// an unfinished recipe follow in `restCards`; the hint is only shown when there is nothing else to show.
     private var idleHero: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if let pairing = model.pairing {
+                Text(pairing.robotName)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Theme.secondary)
+            }
             if let state = model.state {
                 Text("Nothing running")
-                    .font(.largeTitle.weight(.semibold))
+                    .font(.title2.weight(.semibold))
                     .foregroundStyle(Theme.text)
+                if model.reachable, state.machine.link == "READY", state.machine.faultCode.isEmpty {
+                    Label(RobotText.link(state.machine.link).localized, systemImage: "checkmark.circle")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondary)
+                    if state.machine.hasSample && state.machine.tempKnown {
+                        Label {
+                            Text("Temperature: \(String(state.machine.tempC)) °C.")
+                        } icon: {
+                            Image(systemName: "thermometer.medium")
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondary)
+                    }
+                }
                 if state.last == nil && state.suspendedSession == nil && !model.isDemo {
                     Text("Start a recipe or program on the robot. It shows up here.")
                         .font(.body)
                         .foregroundStyle(Theme.secondary)
                 }
-                // The phone can start a manual cooking: the sheet shows the robot's bounds and sends nothing before Start.
-                // The demo has no robot to start one on, so the button is not offered there.
                 if !model.isDemo {
-                    Button {
-                        showManual = true
-                    } label: {
-                        Text("Cook by hand")
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(Theme.text)
-                            .padding(.horizontal, 18)
-                            .frame(minHeight: 44)
-                            .background(Theme.surface, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, 4)
+                    manualCookButton
                 }
-            } else {
+            } else if model.reachable {
                 Text("Connecting to the robot…")
                     .font(.title2.weight(.semibold))
                     .foregroundStyle(Theme.text)
             }
         }
+    }
+
+    private var manualCookButton: some View {
+        Button {
+            showManual = true
+        } label: {
+            Text("Cook by hand")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Theme.text)
+                .padding(.horizontal, 18)
+                .frame(minHeight: 44)
+                .background(Theme.surface, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .padding(.top, 4)
     }
 
     /// What the robot waits for from the cook, with the robot's own button name. The sheet still opens for it.
@@ -471,14 +490,25 @@ struct LiveView: View {
     private var restCards: some View {
         if let state = model.state {
             if Self.endedOrIdle(state.job), let last = state.last {
+                let clear = Self.permissionStatus(state.can.clear)
                 LastActivityCard(
                     activity: last,
                     clock: RobotClock(state: state, syncedAt: model.syncedAt),
-                    clear: Self.permissionStatus(state.can.clear),
+                    clear: state.job != nil || clear.enabled ? clear : nil,
                     onClear: { unlock.command(unlocked: canCommand) { model.clearEnded() } })
             }
             if state.job == nil, let suspended = state.suspendedSession {
                 SuspendedRecipeCard(session: suspended)
+            }
+            if state.job == nil, state.session == nil, let client = model.api {
+                NavigationLink {
+                    JournalView(client: client, robotName: model.robotName, language: state.robot.language,
+                                clock: RobotClock(state: state, syncedAt: model.syncedAt), journalSeq: state.journalSeq)
+                } label: {
+                    Label("Activity log", systemImage: "clock.arrow.circlepath")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
             }
         }
     }
