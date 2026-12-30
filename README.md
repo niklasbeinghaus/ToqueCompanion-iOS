@@ -13,6 +13,13 @@ journal, keeps a shopping list, and answers spoken questions while the app is op
 The app talks to the robot over the local network only. It has no account, no server, no analytics and no
 tracking. The developer runs nothing that the app contacts.
 
+The tab bar gives **Robot**, **Recipes**, **Shopping list**, and **Settings** their own screens.
+Pair or follow the robot in **Robot**, and manage the pairing or open diagnostics in **Settings**.
+When no cook is running, **Robot** shows the paired device, its status, any valid temperature reading,
+and a shortcut to the activity log.
+Recipes come from the paired robot. The shopping list is stored on the phone and remains available
+when the robot is off, out of reach, or not paired.
+
 Toque Companion is not affiliated with, endorsed by or supported by Lidl, Silpion or Monsieur Cuisine.
 
 ## What it is
