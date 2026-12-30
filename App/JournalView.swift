@@ -138,6 +138,7 @@ struct JournalView: View {
             Section {
                 ForEach(entries, id: \.seq) { entry in
                     JournalRow(entry: entry, language: language, robotName: robotName, clock: clock)
+                        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
                         .listRowBackground(Theme.surface)
                 }
                 if hasMore {
