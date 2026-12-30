@@ -6,6 +6,7 @@ import UIKit
 /// The pairing is stored only after `robot()` has proven the robot's address (the token is never sent before).
 struct PairView: View {
     let model: AppModel
+    let isSelected: Bool
 
     @State private var host = ""
     @State private var port = "\(ToqueConfig.defaultPort)"
@@ -29,10 +30,12 @@ struct PairView: View {
 
                 // Path 1, the primary one: the camera reads the code on the robot's screen.
                 Section {
-                    QRScannerView(onCode: handleQR, onFailure: { cameraMessage = $0 })
-                        .frame(height: 300)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    if isSelected {
+                        QRScannerView(onCode: handleQR, onFailure: { cameraMessage = $0 })
+                            .frame(height: 300)
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    }
                     if let cameraMessage {
                         Text(cameraMessage).font(.body).foregroundStyle(Theme.secondary)
                     } else {

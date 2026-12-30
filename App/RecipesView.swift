@@ -2,7 +2,7 @@ import SwiftUI
 import ToqueKit
 
 /// The robot's recipe catalogue: search, filter chips, 20 per page with infinite scroll, pull to refresh.
-/// Pushed into the cook screen's navigation stack; each row opens the detail.
+/// Each row opens the detail in the Recipes tab.
 struct RecipesView: View {
     let client: ToqueClient
     let language: String

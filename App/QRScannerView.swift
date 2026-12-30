@@ -27,6 +27,7 @@ struct QRScannerView: UIViewRepresentable {
 
     @MainActor
     final class Coordinator: NSObject, AVCaptureMetadataOutputObjectsDelegate {
+        private static let captureQueue = DispatchQueue(label: "app.toque.companion.camera", qos: .userInitiated)
         private let onCode: @MainActor (String) -> Void
         private let onFailure: @MainActor (String) -> Void
         private var session: AVCaptureSession?
@@ -62,15 +63,15 @@ struct QRScannerView: UIViewRepresentable {
             view.previewLayer.session = session
             view.previewLayer.videoGravity = .resizeAspectFill
             self.session = session
-            // startRunning blocks; it runs off the main thread. The session is touched there only.
+            // Serialize start and stop off the main thread so rapid tab changes cannot leave the camera running.
             nonisolated(unsafe) let running = session
-            DispatchQueue.global(qos: .userInitiated).async { running.startRunning() }
+            Self.captureQueue.async { running.startRunning() }
         }
 
         func stop() {
             guard let session else { return }
             nonisolated(unsafe) let stopping = session
-            DispatchQueue.global(qos: .userInitiated).async { stopping.stopRunning() }
+            Self.captureQueue.async { stopping.stopRunning() }
             self.session = nil
         }
 
@@ -79,7 +80,7 @@ struct QRScannerView: UIViewRepresentable {
                                         from connection: AVCaptureConnection) {
             let text = metadataObjects.compactMap { ($0 as? AVMetadataMachineReadableCodeObject)?.stringValue }.first
             MainActor.assumeIsolated {
-                guard !delivered, let text else { return }
+                guard session != nil, !delivered, let text else { return }
                 delivered = true
                 onCode(text)
             }

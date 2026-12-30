@@ -1,26 +1,17 @@
 import SwiftUI
 
-/// Settings as a plain Form tree, behind the glyph on the live screen.
 struct SettingsView: View {
     let model: AppModel
+    let onShowPairing: () -> Void
     @State private var confirmForget = false
     /// What the owner has typed into "Phone name"; nil while the field shows the robot's name.
     @State private var nameDraft: String?
     @State private var renaming = false
     @State private var renameRefusal: String?
     @State private var unlock = UnlockPrompt()
-    @Environment(\.dismiss) private var dismiss
-
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    NavigationLink {
-                        ShoppingListView()
-                    } label: {
-                        Text("Shopping list")
-                    }
-                }
                 if let pairing = model.pairing {
                     let robot = model.live?.state?.robot
                     Section("Robot") {
@@ -84,6 +75,10 @@ struct SettingsView: View {
                     } footer: {
                         Text("Removes the pairing from this phone. The robot keeps this phone listed until it is removed there.")
                     }
+                } else {
+                    Section("Robot") {
+                        Button("Pair with your robot", action: onShowPairing)
+                    }
                 }
                 Section {
                     if model.purchase.unlocked {
@@ -125,13 +120,11 @@ struct SettingsView: View {
             .toqueBackground()
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
             .confirmationDialog("Forget this robot?", isPresented: $confirmForget, titleVisibility: .visible) {
-                Button("Forget", role: .destructive) { model.forget() }
+                Button("Forget", role: .destructive) {
+                    model.forget()
+                    onShowPairing()
+                }
             } message: {
                 Text("This phone stops following the robot and forgets the pairing. The robot's recipes, settings and activity log stay as they are, and the robot still lists this phone until you remove it there. Your shopping list stays on this phone.")
             }

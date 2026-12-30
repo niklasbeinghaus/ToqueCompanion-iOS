@@ -10,6 +10,9 @@ struct ToqueCompanionApp: App {
             RootView(model: model)
                 .environment(model.shopping)
                 .environment(model.purchase)
+                .onChange(of: model.live.map(ObjectIdentifier.init), initial: true) {
+                    if scenePhase == .active { model.live?.start() }
+                }
                 .onChange(of: scenePhase) { _, phase in
                     // The follower is foreground only: long polls stop when the app leaves the screen.
                     switch phase {
@@ -25,28 +28,66 @@ struct ToqueCompanionApp: App {
     }
 }
 
-/// One hero screen once paired; Settings opens from its glyph. Pairing until then.
 struct RootView: View {
     let model: AppModel
-    @State private var showSettings = false
+    @State private var selection: Section = .robot
+
+    private enum Section: Hashable {
+        case robot, recipes, shopping, settings
+    }
 
     var body: some View {
-        Group {
-            if let live = model.live {
-                LiveView(model: live, onSettings: { showSettings = true }, onLeaveDemo: { model.endDemo() })
-                    .onAppear { live.start() }
-                    .sheet(isPresented: $showSettings) {
-                        SettingsView(model: model)
-                    }
-            } else {
-                PairView(model: model)
+        TabView(selection: $selection) {
+            Tab(value: .robot) {
+                if let live = model.live {
+                    LiveView(model: live, isSelected: selection == .robot, onLeaveDemo: { model.endDemo() })
+                } else {
+                    PairView(model: model, isSelected: selection == .robot)
+                }
+            } label: {
+                Label("Robot", image: "RobotTab")
+            }
+            Tab("Recipes", systemImage: "book.closed", value: .recipes) {
+                recipes
+            }
+            Tab("Shopping list", systemImage: "cart", value: .shopping) {
+                NavigationStack {
+                    ShoppingListView()
+                }
+            }
+            Tab("Settings", systemImage: "gearshape", value: .settings) {
+                SettingsView(model: model, onShowPairing: showPairing)
+                    .id(model.pairing != nil)
             }
         }
         .preferredColorScheme(.dark)
         .tint(Theme.accent)
-        .onChange(of: model.pairing == nil) { _, unpaired in
-            // Forgetting the robot closes Settings with it, so a new pairing does not open Settings again.
-            if unpaired { showSettings = false }
+    }
+
+    private var recipes: some View {
+        NavigationStack {
+            if let live = model.live, let client = live.api {
+                RecipesView(client: client, language: live.state?.robot.language ?? "",
+                            waitingRecipeId: live.state?.waiting?.recipeId)
+            } else {
+                ContentUnavailableView {
+                    Label("No robot paired", systemImage: "book.closed")
+                } description: {
+                    Text("Pair a robot to browse its recipes.")
+                } actions: {
+                    Button("Pair with your robot", action: showPairing)
+                        .buttonStyle(.bordered)
+                }
+                .background(Theme.background.ignoresSafeArea())
+                .navigationTitle("Recipes")
+                .navigationBarTitleDisplayMode(.inline)
+            }
         }
+        .id(model.live?.api != nil)
+    }
+
+    private func showPairing() {
+        if model.live?.isDemo == true { model.endDemo() }
+        selection = .robot
     }
 }

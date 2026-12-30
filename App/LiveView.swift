@@ -6,12 +6,11 @@ import UIKit
 /// Behaviour is unchanged: every command is gated by `Controls`, every number comes from the robot.
 struct LiveView: View {
     let model: LiveModel
-    let onSettings: () -> Void
+    let isSelected: Bool
     /// Demo only: leaves the demo cook and returns to pairing.
     let onLeaveDemo: () -> Void
     @State private var dismissedWaiting: String?
     @State private var showCounter = false
-    @State private var showRecipes = false
     @State private var showManual = false
     /// The modal of the reading the cook tapped: time, temperature, speed or the scale. One field each.
     @State private var reading: LiveReading?
@@ -45,11 +44,11 @@ struct LiveView: View {
                 }
             }
             .background(Theme.background.ignoresSafeArea())
-            .navigationTitle("")
+            .navigationTitle("Robot")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Theme.background, for: .navigationBar)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showCounter = true
                     } label: {
@@ -58,42 +57,6 @@ struct LiveView: View {
                             .frame(minWidth: 44, minHeight: 44)
                     }
                     .accessibilityLabel(Text("Counter mode"))
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    HStack(spacing: 0) {
-                        // The demo has no robot: recipes and settings belong to a paired robot and are not offered.
-                        if !model.isDemo {
-                            Button {
-                                showRecipes = true
-                            } label: {
-                                Image(systemName: "book.closed")
-                                    .font(.title3)
-                                    .frame(minWidth: 44, minHeight: 44)
-                            }
-                            .accessibilityLabel(Text("Recipes"))
-                            Button(action: onSettings) {
-                                Image(systemName: "gearshape")
-                                    .font(.title3)
-                                    .frame(minWidth: 44, minHeight: 44)
-                            }
-                            .accessibilityLabel(Text("Settings"))
-                        }
-                    }
-                }
-            }
-            .sheet(isPresented: $showRecipes) {
-                if let api = model.api {
-                    NavigationStack {
-                        RecipesView(client: api, language: model.state?.robot.language ?? "",
-                                    waitingRecipeId: model.state?.waiting?.recipeId)
-                            .toolbar {
-                                ToolbarItem(placement: .confirmationAction) {
-                                    Button("Done") { showRecipes = false }
-                                }
-                            }
-                    }
-                    .preferredColorScheme(.dark)
-                    .tint(Theme.accent)
                 }
             }
             .sheet(isPresented: waitingPresented) {
@@ -136,7 +99,8 @@ struct LiveView: View {
     private var waitingPresented: Binding<Bool> {
         Binding(
             get: {
-                guard let waiting = model.state?.session?.waitingFor, Self.waitingFor.contains(waiting) else { return false }
+                guard isSelected, let waiting = model.state?.session?.waitingFor,
+                      Self.waitingFor.contains(waiting) else { return false }
                 return waiting != dismissedWaiting
             },
             set: { shown in
