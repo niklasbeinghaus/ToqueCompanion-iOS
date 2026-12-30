@@ -507,6 +507,29 @@
         }
       }
     },
+    "Actions for %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktionen für %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions for %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions pour %@"
+          }
+        }
+      }
+    },
     "Add the ingredients to the shopping list": {
       "extractionState": "manual",
       "localizations": {
@@ -4413,6 +4436,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Retirer du robot"
+          }
+        }
+      }
+    },
+    "Remove recipe from shopping list": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rezept von der Einkaufsliste entfernen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove recipe from shopping list"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer la recette de la liste de courses"
           }
         }
       }

@@ -51,9 +51,26 @@ struct ShoppingListView: View {
                             }
                         }
                     } header: {
-                        Text(section.title)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Theme.secondary)
+                        HStack {
+                            Text(section.title)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Theme.secondary)
+                                .accessibilityAddTraits(.isHeader)
+                            Spacer()
+                            Menu {
+                                Button(role: .destructive) {
+                                    store.removeRecipe(section.id)
+                                } label: {
+                                    Label("Remove recipe from shopping list", systemImage: "trash")
+                                }
+                            } label: {
+                                Label("Actions for \(section.title)", systemImage: "ellipsis.circle")
+                                    .labelStyle(.iconOnly)
+                                    .font(.title3)
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
+                            }
+                        }
                     }
                 }
                 Section {
