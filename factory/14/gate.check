@@ -1,0 +1,6 @@
+fail: Definition of Ready failed for #14: no testable acceptance criteria (need-spec), scope/non-goals unspecified, and complexity:L is too large for one run.
+
+understood: pass - core intent is clear (offline local recipe catalogue and shopping-list workflow without cloud/account).
+bounded: fail - scope is not defined as concrete files/behaviour and non-goals are missing; photo caching, refresh/staleness policy, offline sync/conflict rules, pagination, and storage limits are unspecified.
+testable: fail - the issue body has no acceptance criteria; need-spec is present.
+sized: fail - complexity:L spans multiple independent deliverables (local catalogue cache, optional photo cache, offline search/filter UI, favorites and shopping-list actions, sync/conflict handling, offline status/last-refresh UI, robot send handoff) and must be split first.
