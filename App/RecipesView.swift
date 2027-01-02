@@ -122,7 +122,8 @@ struct RecipesView: View {
                             .foregroundStyle(isOn ? Theme.background : Theme.text)
                             .padding(.horizontal, 14)
                             .frame(minHeight: 44)
-                            .background(isOn ? Theme.accent : Theme.surface, in: Capsule())
+                            .background(isOn ? Theme.accent : Theme.control, in: Capsule())
+                            .overlay { Capsule().strokeBorder(isOn ? Theme.accent : Theme.controlBorder, lineWidth: 1) }
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(isOn ? .isSelected : [])

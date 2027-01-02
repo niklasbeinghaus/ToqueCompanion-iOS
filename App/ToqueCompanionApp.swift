@@ -76,7 +76,7 @@ struct RootView: View {
                     Text("Pair a robot to browse its recipes.")
                 } actions: {
                     Button("Pair with your robot", action: showPairing)
-                        .buttonStyle(.bordered)
+                        .buttonStyle(TextAction())
                 }
                 .background(Theme.background.ignoresSafeArea())
                 .navigationTitle("Recipes")

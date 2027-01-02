@@ -99,12 +99,12 @@ struct UnlockSheet: View {
                             .foregroundStyle(Theme.alert)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    Button("Have a code? Redeem it") {
+                    Button("Have a code? Redeem it", systemImage: "ticket") {
                         Task { await purchase.redeemCode() }
                     }
                     .buttonStyle(TextAction())
                     .disabled(purchase.purchasing)
-                    Button("Restore purchase") {
+                    Button("Restore purchase", systemImage: "arrow.clockwise") {
                         Task {
                             await purchase.restore()
                             if purchase.unlocked { prompt.completed() }
@@ -112,14 +112,9 @@ struct UnlockSheet: View {
                     }
                     .buttonStyle(TextAction())
                     .disabled(purchase.purchasing)
-                    HStack {
-                        Button("Privacy") {
-                            openURL(LegalLinks.privacy)
-                        }
-                        .buttonStyle(TextAction())
-                        Spacer()
-                        Button("Not now") { dismiss() }
-                            .buttonStyle(TextAction())
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) { privacyButton; dismissButton }
+                        VStack(spacing: 12) { privacyButton; dismissButton }
                     }
                 }
                 .padding(24)
@@ -143,6 +138,16 @@ struct UnlockSheet: View {
         }
     }
 
+    private var privacyButton: some View {
+        Button("Privacy", systemImage: "hand.raised") { openURL(LegalLinks.privacy) }
+            .buttonStyle(TextAction())
+    }
+
+    private var dismissButton: some View {
+        Button("Not now") { dismiss() }
+            .buttonStyle(TextAction())
+    }
+
     /// "Unlock for €4.99" with the price the App Store shows. Until then the button says why it is off.
     private var buyTitle: String {
         if let product = purchase.product {
@@ -164,7 +169,7 @@ struct LockNote: View {
                 .font(.body)
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Button("Unlock", action: onUnlock)
+            Button("Unlock", systemImage: "lock.open", action: onUnlock)
                 .buttonStyle(TextAction())
         }
         .frame(maxWidth: .infinity, alignment: .leading)

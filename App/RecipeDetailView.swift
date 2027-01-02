@@ -159,12 +159,9 @@ struct RecipeDetailView: View {
                     addedToList = true
                 } label: {
                     Label("Add the ingredients to the shopping list", systemImage: "cart.badge.plus")
-                        .font(.body.weight(.semibold))
-                        .frame(minHeight: 44, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(Theme.accent)
+                .buttonStyle(TextAction())
                 if addedToList {
                     Label {
                         Text("Added to the shopping list.")
