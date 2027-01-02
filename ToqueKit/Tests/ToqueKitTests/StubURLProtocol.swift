@@ -39,6 +39,10 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
             let answer: (status: Int, body: Data) = store.handler?(request) ?? (500, Data())
             return (answer.status, answer.body, store.contentType)
         }
+        if answer.status < 0 {
+            client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
+            return
+        }
         let response = HTTPURLResponse(url: request.url!, statusCode: answer.status, httpVersion: "HTTP/1.1",
                                        headerFields: ["Content-Type": answer.contentType])!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
