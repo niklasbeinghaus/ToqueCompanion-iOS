@@ -921,6 +921,20 @@
         }
       }
     },
+    "Camera access is off. Allow it in Settings or enter the code manually.": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Der Kamerazugriff ist deaktiviert. Erlaube ihn in den Einstellungen oder gib den Code manuell ein." } },
+        "en": { "stringUnit": { "state": "translated", "value": "Camera access is off. Allow it in Settings or enter the code manually." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "L’accès à la caméra est désactivé. Autorisez-le dans les réglages ou saisissez le code manuellement." } }
+      }
+    },
+    "Camera access is restricted. Enter the code manually.": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Der Kamerazugriff ist eingeschränkt. Gib den Code manuell ein." } },
+        "en": { "stringUnit": { "state": "translated", "value": "Camera access is restricted. Enter the code manually." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "L’accès à la caméra est restreint. Saisissez le code manuellement." } }
+      }
+    },
     "Cancelled": {
       "extractionState": "manual",
       "localizations": {
@@ -5130,6 +5144,20 @@
         }
       }
     },
+    "Scan again": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Erneut scannen" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Scan again" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Scanner à nouveau" } }
+      }
+    },
+    "Scan QR code": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "QR-Code scannen" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Scan QR code" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Scanner le code QR" } }
+      }
+    },
     "Scan the code": {
       "extractionState": "manual",
       "localizations": {
@@ -8833,7 +8861,35 @@
         }
       }
     },
-    "Version": {
+    "Advanced": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Erweitert" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Advanced" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Options avancées" } }
+      }
+    },
+    "Enter address and code": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Adresse und Code eingeben" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Enter address and code" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Saisir l’adresse et le code" } }
+      }
+    },
+    "Enter the six-digit code shown on your robot.": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Gib den sechsstelligen Code ein, der am Roboter angezeigt wird." } },
+        "en": { "stringUnit": { "state": "translated", "value": "Enter the six-digit code shown on your robot." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Saisissez le code à six chiffres affiché sur votre robot." } }
+      }
+    },
+    "Use the same Wi-Fi as your robot and allow Local Network access when iOS asks.": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Verbinde dein iPhone mit demselben WLAN wie den Roboter und erlaube den Zugriff auf das lokale Netzwerk, wenn iOS danach fragt." } },
+        "en": { "stringUnit": { "state": "translated", "value": "Use the same Wi-Fi as your robot and allow Local Network access when iOS asks." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Connectez votre iPhone au même Wi-Fi que le robot et autorisez l’accès au réseau local lorsqu’iOS le demande." } }
+      }
+    },
+    "version": {
       "extractionState": "manual",
       "localizations": {
         "de": {

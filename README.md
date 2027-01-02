@@ -36,6 +36,13 @@ the same code path as a robot, including the Lock Screen activity. Nothing is se
 is off there because there is no machine to command, and a banner says so. It exists so a reviewer, a
 tester or a curious reader can see the app work without owning the hardware.
 
+## Pair a robot
+
+On the robot, open **Settings › Phone › Pair a phone**. In Toque Companion choose **Scan QR code**,
+or **Enter address and code** to use the robot's IP address and six-digit code without a camera.
+The default port is filled in; open **Advanced** only if your robot uses a different port.
+If a scan fails, the scanner shows what happened and lets you retry or switch to manual pairing.
+
 ## Requirements
 
 - An iPhone running iOS 18 or later.
