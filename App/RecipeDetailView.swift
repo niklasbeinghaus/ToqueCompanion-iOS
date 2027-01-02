@@ -6,7 +6,9 @@ struct RecipeDetailView: View {
     let recipeId: String
     let client: ToqueClient
     let language: String
+    let cache: RecipeCache
 
+    @Environment(\.scenePhase) private var scenePhase
     @State private var detail: RecipeDetail?
     @State private var loadFailure: String?
     @State private var servings = 0
@@ -14,6 +16,7 @@ struct RecipeDetailView: View {
     @State private var sent = false
     @State private var busy = false
     @State private var addedToList = false
+    @State private var offline = false
     @Environment(ShoppingListStore.self) private var shopping
     @Environment(PurchaseModel.self) private var purchase
     @State private var unlock = UnlockPrompt()
@@ -70,6 +73,9 @@ struct RecipeDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(Theme.background, for: .navigationBar)
         .task { await load() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await load() } }
+        }
         .unlockSheet(unlock)
     }
 
@@ -99,34 +105,57 @@ struct RecipeDetailView: View {
 
     private func servingsRow(_ d: RecipeDetail) -> some View {
         let canChange = d.servings > 0 && d.maxServings > 0
-        return HStack(spacing: 16) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Servings")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.secondary)
-                Text("\(servings) \(d.servingUnit)")
-                    .font(.title3.monospacedDigit())
-                    .foregroundStyle(Theme.text)
-            }
-            Spacer(minLength: 0)
-            if canChange {
-                Stepper("Servings", value: $servings, in: max(d.minServings, 1)...d.maxServings) { _ in
-                    Task { await setServings(to: servings) }
+        let pending = cache.pendingFavorite(for: d.id) != nil
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Servings")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.secondary)
+                    Text("\(servings) \(d.servingUnit)")
+                        .font(.title3.monospacedDigit())
+                        .foregroundStyle(Theme.text)
                 }
-                .labelsHidden()
+                Spacer(minLength: 0)
+                if canChange {
+                    Stepper("Servings", value: $servings, in: max(d.minServings, 1)...d.maxServings) { _ in
+                        Task { await setServings(to: servings) }
+                    }
+                    .labelsHidden()
+                    .disabled(busy || offline)
+                }
+                Button {
+                    Task { await toggleFavorite(d) }
+                } label: {
+                    Image(systemName: d.favorite ? "star.fill" : "star")
+                        .font(.title2)
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .foregroundStyle(d.favorite ? Theme.accent : Theme.secondary)
+                .accessibilityLabel(d.favorite ? Text("Remove from favorites") : Text("Add to favorites"))
+                .accessibilityHint(offline ? Text("Saved on this phone and sent when the robot is reachable.")
+                                          : Text(""))
+                .accessibilityAddTraits(d.favorite ? .isSelected : [])
                 .disabled(busy)
             }
-            Button {
-                Task { await toggleFavorite(d) }
-            } label: {
-                Image(systemName: d.favorite ? "star.fill" : "star")
-                    .font(.title2)
-                    .frame(minWidth: 44, minHeight: 44)
+            if offline {
+                Label {
+                    Text("The robot is out of reach. Send and servings need the robot.")
+                } icon: {
+                    Image(systemName: "wifi.slash")
+                }
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
             }
-            .foregroundStyle(d.favorite ? Theme.accent : Theme.secondary)
-            .accessibilityLabel(d.favorite ? Text("Remove from favorites") : Text("Add to favorites"))
-            .accessibilityAddTraits(d.favorite ? .isSelected : [])
-            .disabled(busy)
+            if pending {
+                Label {
+                    Text("Favorite change will sync when the robot is reachable.")
+                } icon: {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                }
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+            }
         }
         .padding(16)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -224,6 +253,16 @@ struct RecipeDetailView: View {
                 .foregroundStyle(Theme.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            if offline {
+                Label {
+                    Text("The robot is out of reach. Send and servings need the robot.")
+                } icon: {
+                    Image(systemName: "wifi.slash")
+                }
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
             if waiting {
                 Button {
                     unlock.command(unlocked: purchase.canCommand) { Task { await withdraw() } }
@@ -231,7 +270,7 @@ struct RecipeDetailView: View {
                     commandLabel("Remove from the robot")
                 }
                 .buttonStyle(TextAction())
-                .disabled(busy)
+                .disabled(busy || offline)
             } else {
                 Button {
                     unlock.command(unlocked: purchase.canCommand) { Task { await send(d) } }
@@ -239,7 +278,7 @@ struct RecipeDetailView: View {
                     commandLabel("Send to the robot")
                 }
                 .buttonStyle(PrimaryPill())
-                .disabled(busy)
+                .disabled(busy || offline)
             }
             if let refusal {
                 Text(refusal)
@@ -270,10 +309,27 @@ struct RecipeDetailView: View {
     private func load() async {
         do {
             let d = try await client.recipe(recipeId)
-            detail = d
-            servings = d.servings
+            cache.store(detail: d)
+            let shown = cache.applyTo(detail: d)
+            detail = shown
+            servings = shown.servings
+            offline = false
+            loadFailure = nil
+            refusal = nil
+            // Opening the detail is a reconnect trigger: replay pending favourites once through setFavorite.
+            let failures = await cache.replayPendingFavorites(with: client)
+            if let failure = failures.first { refusal = Self.refusalText(failure.error) }
+            if let latest = detail { detail = cache.applyTo(detail: latest) }
         } catch {
-            loadFailure = Self.refusalText(error)
+            if Self.isOffline(error), let cached = cache.cachedDetail(for: recipeId) {
+                let shown = cache.applyTo(detail: cached)
+                detail = shown
+                servings = shown.servings
+                offline = true
+                loadFailure = nil
+            } else {
+                loadFailure = Self.refusalText(error)
+            }
         }
     }
 
@@ -283,11 +339,14 @@ struct RecipeDetailView: View {
         defer { busy = false }
         do {
             let d = try await client.setServings(recipeId, value)
+            cache.store(detail: d)
             detail = d
             servings = d.servings
+            offline = false
             refusal = nil
         } catch {
             servings = current.servings
+            if Self.isOffline(error) { offline = true }
             refusal = Self.refusalText(error)
         }
     }
@@ -295,12 +354,26 @@ struct RecipeDetailView: View {
     private func toggleFavorite(_ d: RecipeDetail) async {
         busy = true
         defer { busy = false }
+        let on = !d.favorite
         do {
-            let reply = try await client.setFavorite(d.id, !d.favorite)
+            let reply = try await client.setFavorite(d.id, on)
+            cache.clearPending(id: d.id)
+            var updated = d
+            updated.favorite = reply.favorite
+            cache.store(detail: updated)
             detail?.favorite = reply.favorite
+            offline = false
             refusal = nil
         } catch {
-            refusal = Self.refusalText(error)
+            guard let error = error as? ToqueError, Self.isOffline(error) else {
+                refusal = Self.refusalText(error)
+                return
+            }
+            // Offline: flip locally and keep the change pending for replay on reconnect, no network needed.
+            cache.recordFavorite(id: d.id, on: on)
+            detail?.favorite = on
+            offline = true
+            refusal = nil
         }
     }
 
@@ -310,8 +383,10 @@ struct RecipeDetailView: View {
         do {
             _ = try await client.sendWaiting(recipeId: d.id)
             sent = true
+            offline = false
             refusal = nil
         } catch {
+            if Self.isOffline(error) { offline = true }
             refusal = Self.refusalText(error)
         }
     }
@@ -322,9 +397,19 @@ struct RecipeDetailView: View {
         do {
             _ = try await client.removeWaiting()
             sent = false
+            offline = false
             refusal = nil
         } catch {
+            if Self.isOffline(error) { offline = true }
             refusal = Self.refusalText(error)
+        }
+    }
+
+    static func isOffline(_ error: Error) -> Bool {
+        guard let error = error as? ToqueError else { return false }
+        switch error {
+        case .transport, .robotNotProven: return true
+        default: return false
         }
     }
 

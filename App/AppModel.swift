@@ -11,6 +11,8 @@ final class AppModel {
     var storeError: String?
     /// The phone's own shopping list. Local: it needs no robot and survives a forgotten robot.
     let shopping = ShoppingListStore()
+    /// The device-local recipe cache with pending favourite changes. Local: it survives a robot out of reach.
+    let recipes = RecipeCache()
     /// The one-time unlock that lets this phone command the robot. Watching is free without it.
     let purchase = PurchaseModel()
 

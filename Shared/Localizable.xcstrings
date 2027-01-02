@@ -10419,6 +10419,98 @@
           }
         }
       }
+    },
+    "The robot is out of reach. Send and servings need the robot.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The robot is out of reach. Send and servings need the robot."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter ist nicht erreichbar. Senden und Portionen benötigen den Roboter."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot est injoignable. L'envoi et les portions nécessitent le robot."
+          }
+        }
+      }
+    },
+    "Favorite change will sync when the robot is reachable.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorite change will sync when the robot is reachable."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favoritenänderung wird synchronisiert, sobald der Roboter erreichbar ist."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La modification des favoris sera synchronisée dès que le robot sera joignable."
+          }
+        }
+      }
+    },
+    "Saved on this phone and sent when the robot is reachable.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved on this phone and sent when the robot is reachable."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Telefon gespeichert und gesendet, sobald der Roboter erreichbar ist."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistré sur ce téléphone et envoyé dès que le robot sera joignable."
+          }
+        }
+      }
+    },
+    "The robot is out of reach. Showing the recipes you already loaded.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The robot is out of reach. Showing the recipes you already loaded."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Roboter ist nicht erreichbar. Angezeigt werden die bereits geladenen Rezepte."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le robot est injoignable. Les recettes déjà chargées sont affichées."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

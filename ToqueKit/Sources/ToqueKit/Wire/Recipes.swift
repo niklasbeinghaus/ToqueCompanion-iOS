@@ -5,7 +5,7 @@ import Foundation
 // every field takes the default Wire.kt's fromMap gives, unknown keys are ignored (COMPANION.md §1).
 
 /// One recipe of the catalogue list (`items` of GET /api/recipes). Kotlin: RecipeSummary.
-public struct RecipeCard: Decodable, Equatable, Sendable {
+public struct RecipeCard: Codable, Equatable, Sendable {
     public var id = ""
     public var title = ""
     public var category = ""
@@ -79,7 +79,7 @@ public struct RecipePage: Decodable, Equatable, Sendable {
 }
 
 /// One ingredient line. Kotlin: IngredientWire.
-public struct IngredientWire: Decodable, Equatable, Sendable {
+public struct IngredientWire: Codable, Equatable, Sendable {
     public var qty = ""
     public var unit = ""
     public var name = ""
@@ -102,7 +102,7 @@ public struct IngredientWire: Decodable, Equatable, Sendable {
 }
 
 /// A group of ingredients; `title` is "" for the unnamed group. Kotlin: IngredientGroupWire.
-public struct IngredientGroupWire: Decodable, Equatable, Sendable {
+public struct IngredientGroupWire: Codable, Equatable, Sendable {
     public var title = ""
     public var items: [IngredientWire] = []
 
@@ -121,7 +121,7 @@ public struct IngredientGroupWire: Decodable, Equatable, Sendable {
 /// `servings` is the number of people chosen on the robot; `baseServings` the recipe's own (0: none).
 /// `baseServings`, `minServings`, `maxServings`, `totalGrams`, `bowlTooFull`, `language` and `source` are absent on
 /// a robot from before those fields; the defaults then mean "no stepper" / "unknown".
-public struct RecipeDetail: Decodable, Equatable, Sendable {
+public struct RecipeDetail: Codable, Equatable, Sendable {
     public var id = ""
     public var title = ""
     public var category = ""

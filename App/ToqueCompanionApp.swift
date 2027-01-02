@@ -12,6 +12,10 @@ struct ToqueCompanionApp: App {
                 .environment(model.purchase)
                 .onChange(of: model.live.map(ObjectIdentifier.init), initial: true) {
                     if scenePhase == .active { model.live?.start() }
+                    // A fresh pairing (or launch) replays favourite changes still waiting from before.
+                    if let api = model.live?.api {
+                        Task { _ = await model.recipes.replayPendingFavorites(with: api) }
+                    }
                 }
                 .onChange(of: scenePhase) { _, phase in
                     // The follower is foreground only: long polls stop when the app leaves the screen.
@@ -21,6 +25,10 @@ struct ToqueCompanionApp: App {
                         // The unlock is re-read on every foreground, in both directions: a cleared or refunded
                         // purchase locks the app here, without a relaunch. A local StoreKit read, no network.
                         Task { await model.purchase.refresh(); await model.purchase.loadProduct() }
+                        // Coming back to the app is a reconnect trigger for pending favourite changes.
+                        if let api = model.live?.api {
+                            Task { _ = await model.recipes.replayPendingFavorites(with: api) }
+                        }
                     default: model.live?.stop()
                     }
                 }
@@ -68,7 +76,7 @@ struct RootView: View {
         NavigationStack {
             if let live = model.live, let client = live.api {
                 RecipesView(client: client, language: live.state?.robot.language ?? "",
-                            waitingRecipeId: live.state?.waiting?.recipeId)
+                            waitingRecipeId: live.state?.waiting?.recipeId, cache: model.recipes)
             } else {
                 ContentUnavailableView {
                     Label("No robot paired", systemImage: "book.closed")

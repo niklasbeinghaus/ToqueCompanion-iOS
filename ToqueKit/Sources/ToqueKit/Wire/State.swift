@@ -219,7 +219,7 @@ public struct Permissions: Decodable, Equatable, Sendable {
     }
 }
 
-public struct MachineStepWire: Decodable, Equatable, Sendable {
+public struct MachineStepWire: Codable, Equatable, Sendable {
     /// manuel, petrir, vapeur, rissoler or turbo.
     public var program = "manuel"
     public var seconds = 0
@@ -249,7 +249,7 @@ public struct MachineStepWire: Decodable, Equatable, Sendable {
     }
 }
 
-public struct WeighWire: Decodable, Equatable, Sendable {
+public struct WeighWire: Codable, Equatable, Sendable {
     public var label = ""
     public var grams = 0
     public var weighedG: Int?
@@ -266,7 +266,7 @@ public struct WeighWire: Decodable, Equatable, Sendable {
     }
 }
 
-public struct StepWire: Decodable, Equatable, Sendable {
+public struct StepWire: Codable, Equatable, Sendable {
     public var index = 0
     public var text = ""
     public var machine: MachineStepWire?

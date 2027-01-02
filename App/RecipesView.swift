@@ -7,7 +7,9 @@ struct RecipesView: View {
     let client: ToqueClient
     let language: String
     let waitingRecipeId: String?
+    let cache: RecipeCache
 
+    @Environment(\.scenePhase) private var scenePhase
     @State private var query = ""
     @State private var scrollRevision = 0
 
@@ -18,6 +20,8 @@ struct RecipesView: View {
     @State private var phase: Phase = .loading
     @State private var loadingMore = false
     @State private var searchTask: Task<Void, Never>?
+    @State private var offlineNotice: String?
+    @State private var replayNotice: String?
 
     enum Phase: Equatable {
         case loading, loaded, empty, offline(String), failed(String)
@@ -36,6 +40,9 @@ struct RecipesView: View {
             .onChange(of: query) { _, _ in scheduleSearch() }
             .task { await reload() }
             .refreshable { await reload() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { Task { await reload() } }
+            }
     }
 
     @ViewBuilder
@@ -63,6 +70,20 @@ struct RecipesView: View {
     private var list: some View {
         ScrollViewReader { proxy in
             List {
+                if offlineNotice != nil || replayNotice != nil {
+                    Section {
+                        Label {
+                            Text(offlineNotice ?? replayNotice ?? "")
+                        } icon: {
+                            Image(systemName: offlineNotice != nil ? "wifi.slash" : "exclamationmark.triangle")
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(offlineNotice != nil ? Theme.secondary : Theme.alert)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .combine)
+                    }
+                    .listRowBackground(Theme.surface)
+                }
                 if !chips.isEmpty {
                     Section {
                         chipRow
@@ -95,7 +116,8 @@ struct RecipesView: View {
             }
             .toqueBackground()
             .navigationDestination(for: String.self) { id in
-                RecipeDetailView(recipeId: id, client: client, language: language, waitingRecipeId: waitingRecipeId)
+                RecipeDetailView(recipeId: id, client: client, language: language,
+                                 waitingRecipeId: waitingRecipeId, cache: cache)
             }
             .onChange(of: scrollRevision) { _, _ in
                 // New results keep the List's old offset; bring the start of the new set back into view.
@@ -199,19 +221,38 @@ struct RecipesView: View {
     }
 
     /// First page: replaces the list, takes the chips the robot sends with it, and starts at the top.
+    /// Replays pending favourite changes on success; falls back to the cached cards when the robot is unreachable.
     private func reload() async {
         phase = .loading
+        offlineNotice = nil
         do {
             let page = try await client.recipes(makeQuery(offset: 0))
             if let filters = page.filters { chips = filters }
-            items = page.items
+            cache.store(cards: page.items)
+            await replayPending()
+            items = page.items.map { cache.applyTo(card: $0) }
             total = page.total
             phase = page.items.isEmpty ? .empty : .loaded
             scrollRevision += 1
         } catch {
-            items = []
-            phase = Self.phase(for: error)
+            if Self.isOffline(error), !cache.cachedCards.isEmpty {
+                items = cache.cachedCards.map { cache.applyTo(card: $0) }
+                total = items.count
+                phase = .loaded
+                offlineNotice = String(localized: "The robot is out of reach. Showing the recipes you already loaded.")
+                scrollRevision += 1
+            } else {
+                items = []
+                phase = Self.phase(for: error)
+            }
         }
+    }
+
+    /// Replays favourites changed offline through the existing setFavorite; refusals clear the pending entry
+    /// and surface the existing refusal sentence without retrying.
+    private func replayPending() async {
+        let failures = await cache.replayPendingFavorites(with: client)
+        replayNotice = failures.first.map { Self.refusalText($0.error) }
     }
 
     private func loadMore() async {
@@ -237,6 +278,18 @@ struct RecipesView: View {
         default:
             return .failed(RobotText.error(error).localized)
         }
+    }
+
+    static func isOffline(_ error: Error) -> Bool {
+        guard let error = error as? ToqueError else { return false }
+        switch error {
+        case .transport, .robotNotProven: return true
+        default: return false
+        }
+    }
+
+    static func refusalText(_ error: ToqueError) -> String {
+        RobotText.error(error).localized
     }
 }
 
