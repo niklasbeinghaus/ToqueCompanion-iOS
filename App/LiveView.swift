@@ -9,6 +9,7 @@ struct LiveView: View {
     let isSelected: Bool
     /// Demo only: leaves the demo cook and returns to pairing.
     let onLeaveDemo: () -> Void
+    let onShowSettings: () -> Void
     @State private var dismissedWaiting: String?
     @State private var showCounter = false
     @State private var showManual = false
@@ -27,6 +28,7 @@ struct LiveView: View {
     /// The phone's command gate, as one check. The demo cook has no robot to command, so its gate is off: that is the one
     /// difference from a paired phone, and the demo banner says so.
     private var canCommand: Bool { purchase.canCommand || model.isDemo }
+    private var canUseCounter: Bool { !model.isDemo && model.reachable && model.state != nil }
 
     var body: some View {
         NavigationStack {
@@ -72,6 +74,7 @@ struct LiveView: View {
                             .frame(minWidth: 44, minHeight: 44)
                     }
                     .accessibilityLabel(Text("Counter mode"))
+                    .disabled(!canUseCounter)
                 }
             }
             .sheet(isPresented: waitingPresented) {
@@ -96,6 +99,9 @@ struct LiveView: View {
             }
             .fullScreenCover(isPresented: $showCounter) {
                 CounterModeView()
+            }
+            .onChange(of: canUseCounter) { _, available in
+                if !available { showCounter = false }
             }
             .confirmationDialog("Stop the recipe?", isPresented: $confirmStopRecipe, titleVisibility: .visible) {
                 Button("Stop the recipe", role: .destructive) { model.stopRecipe() }
@@ -128,23 +134,30 @@ struct LiveView: View {
     /// `viewport` is the height the screen has. The content takes what it needs; the actions sit at its bottom.
     @ViewBuilder
     private func screen(now: Date, viewport: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            if model.isDemo { demoBanner }
-            attention
-            if let job = model.state?.job, let syncedAt = model.syncedAt {
-                jobHero(job: job, syncedAt: syncedAt, now: now, viewport: viewport)
-            } else if model.state?.session == nil {
-                idleHero
-            } else if !model.isDemo {
-                manualCookButton
+        if !model.isDemo, !model.reachable || model.state == nil,
+           model.state?.job == nil, model.state?.session == nil {
+            RobotOfflineView(robotName: model.robotName, connecting: model.reachable,
+                             onSettings: onShowSettings)
+                .frame(minHeight: viewport, alignment: .top)
+        } else {
+            VStack(alignment: .leading, spacing: 16) {
+                if model.isDemo { demoBanner }
+                attention
+                if let job = model.state?.job, let syncedAt = model.syncedAt {
+                    jobHero(job: job, syncedAt: syncedAt, now: now, viewport: viewport)
+                } else if model.state?.session == nil {
+                    idleHero
+                } else if !model.isDemo {
+                    manualCookButton
+                }
+                waitingStrip
+                weighSurface
+                restCards
+                Spacer(minLength: 0)
+                actions
             }
-            waitingStrip
-            weighSurface
-            restCards
-            Spacer(minLength: 0)
-            actions
+            .frame(maxWidth: .infinity, minHeight: viewport, alignment: .topLeading)
         }
-        .frame(maxWidth: .infinity, minHeight: viewport, alignment: .topLeading)
     }
 
     /// The demo's one line that says what this is, and the way out. It is the first thing on the screen, for the whole demo.

@@ -40,7 +40,8 @@ struct RootView: View {
         TabView(selection: $selection) {
             Tab(value: .robot) {
                 if let live = model.live {
-                    LiveView(model: live, isSelected: selection == .robot, onLeaveDemo: { model.endDemo() })
+                    LiveView(model: live, isSelected: selection == .robot, onLeaveDemo: { model.endDemo() },
+                             onShowSettings: { selection = .settings })
                 } else {
                     PairView(model: model, isSelected: selection == .robot)
                 }
