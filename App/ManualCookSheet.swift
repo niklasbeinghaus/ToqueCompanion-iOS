@@ -8,67 +8,127 @@ struct ManualFields: View {
     let limits: LimitsWire
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            field("Temperature") {
-                Picker("Temperature", selection: $draft.tempC) {
-                    ForEach(ManualRules.temperatureChoices(limits), id: \.self) { c in
-                        Text(c == 0 ? String(localized: "No heating") : String(localized: "\(c) °C")).tag(c)
+        VStack(spacing: 10) {
+            field("Temperature", symbol: "thermometer.medium") {
+                Menu {
+                    Picker("Temperature", selection: $draft.tempC) {
+                        ForEach(ManualRules.temperatureChoices(limits), id: \.self) { c in
+                            Text(c == 0 ? String(localized: "No heating") : String(localized: "\(c) °C")).tag(c)
+                        }
                     }
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .tint(Theme.text)
-            }
-            field("Speed") {
-                Stepper(value: $draft.speed, in: 0...max(limits.maxSpeed, 1)) {
-                    HStack {
-                        Text("Speed")
-                        Spacer()
-                        Text("\(draft.speed)")
-                            .font(.title3.monospacedDigit())
-                            .foregroundStyle(Theme.text)
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(draft.tempC == 0 ? String(localized: "No heating") : String(localized: "\(draft.tempC) °C"))
+                            .fontWeight(.semibold)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.caption.weight(.bold))
                     }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.center)
                 }
+                .buttonStyle(TextAction(compact: true))
+                .accessibilityLabel(Text("Temperature"))
+                .accessibilityValue(Text(draft.tempC == 0 ? String(localized: "No heating") : String(localized: "\(draft.tempC) °C")))
             }
-            field("Time") {
-                Stepper(value: $draft.ms, in: max(limits.manualMinMs, 1)...max(limits.maxMs, limits.manualMinMs, 1), step: ManualRules.minuteMs) {
-                    HStack {
-                        Text("Time")
-                        Spacer()
-                        Text(ManualRules.duration(draft.ms))
-                            .font(.title3.monospacedDigit())
-                            .foregroundStyle(Theme.text)
-                    }
+            field("Time", symbol: "timer") {
+                let minimum = max(limits.manualMinMs, 1)
+                let maximum = max(limits.maxMs, minimum)
+                stepper(value: ManualRules.duration(draft.ms), title: "Time", increment: {
+                    draft.ms = min(draft.ms + ManualRules.minuteMs, maximum)
+                }, decrement: {
+                    draft.ms = max(draft.ms - ManualRules.minuteMs, minimum)
+                }, canIncrement: draft.ms < maximum, canDecrement: draft.ms > minimum)
+            }
+            field("Speed", symbol: "speedometer") {
+                stepper(value: "\(draft.speed)", title: "Speed", increment: {
+                    draft.speed = min(draft.speed + 1, limits.maxSpeed)
+                }, decrement: {
+                    draft.speed = max(draft.speed - 1, 0)
+                }, canIncrement: draft.speed < limits.maxSpeed, canDecrement: draft.speed > 0)
+            }
+            field("Reverse", symbol: "arrow.uturn.backward") {
+                Toggle("Reverse", isOn: $draft.reverse)
+                    .labelsHidden()
+                    .accessibilityLabel(Text("Reverse"))
+                    .tint(Theme.accent)
+            }
+            field("Tool", symbol: "fork.knife") {
+                HStack(spacing: 8) {
+                    toolButton("Blade", selected: !draft.whisk) { draft.whisk = false }
+                    toolButton("Whisk", selected: draft.whisk) { draft.whisk = true }
                 }
-            }
-            Toggle(isOn: $draft.reverse) {
-                Text("Reverse")
-                    .foregroundStyle(Theme.text)
-            }
-            .tint(Theme.accent)
-            // The blade or whisk is chosen when a cooking starts; an adjustment keeps the tool the job has.
-            field("Tool") {
-                Picker("Tool", selection: $draft.whisk) {
-                    Text("Blade").tag(false)
-                    Text("Whisk").tag(true)
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .tint(Theme.text)
             }
         }
-        .foregroundStyle(Theme.secondary)
     }
 
-    private func field<Content: View>(_ title: LocalizedStringKey, @ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Theme.secondary)
-            content()
+    private func toolButton(_ title: LocalizedStringKey, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                if selected { Image(systemName: "checkmark") }
+                Text(title)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .buttonStyle(TextAction(compact: true))
+        .overlay {
+            if selected {
+                RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.accent, lineWidth: 2)
+            }
+        }
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
+
+    private func stepper(value: String, title: LocalizedStringKey,
+                         increment: @escaping () -> Void, decrement: @escaping () -> Void,
+                         canIncrement: Bool, canDecrement: Bool) -> some View {
+        HStack(spacing: 8) {
+            Button(action: decrement) { Image(systemName: "minus") }
+                .disabled(!canDecrement)
+            Text(value)
+                .font(.headline.monospacedDigit())
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: true, vertical: false)
+                .frame(minWidth: 44)
+            Button(action: increment) { Image(systemName: "plus") }
+                .disabled(!canIncrement)
+        }
+        .buttonStyle(TextAction(compact: true))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(Text(value))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: if canIncrement { increment() }
+            case .decrement: if canDecrement { decrement() }
+            @unknown default: break
+            }
+        }
+    }
+
+    private func field<Content: View>(_ title: LocalizedStringKey, symbol: String,
+                                     @ViewBuilder content: () -> Content) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                fieldLabel(title, symbol: symbol).fixedSize()
+                Spacer(minLength: 0)
+                content().fixedSize(horizontal: true, vertical: false)
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                fieldLabel(title, symbol: symbol)
+                content().frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+        .foregroundStyle(Theme.text)
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private func fieldLabel(_ title: LocalizedStringKey, symbol: String) -> some View {
+        Label(title, systemImage: symbol)
+            .font(.body.weight(.semibold))
+            .foregroundStyle(Theme.text)
+    }
+
 }
 
 /// The sentence that explains a rule the draft breaks. It is a refusal in advance, so it uses the alert colour with a symbol.
@@ -212,9 +272,8 @@ struct ManualCookSheet: View {
                 Text("Programmes")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.secondary)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) { chips(shown) }
-                    VStack(alignment: .leading, spacing: 8) { chips(shown) }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 135), spacing: 10)], spacing: 10) {
+                    chips(shown)
                 }
             }
         }
@@ -229,14 +288,26 @@ struct ManualCookSheet: View {
                     refusal = nil
                 }
             } label: {
-                Text(preset.title)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(Theme.text)
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 44)
-                    .background(Theme.surface, in: Capsule())
+                let selected = preset.draft(limits) == draft
+                HStack(spacing: 8) {
+                    Image(systemName: selected ? "checkmark.circle.fill" : preset.symbol)
+                        .font(.body.weight(.semibold))
+                    Text(preset.title)
+                        .font(.subheadline.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                }
+                .foregroundStyle(selected ? Theme.background : Theme.text)
+                .padding(10)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(selected ? Theme.accent : Theme.control,
+                            in: RoundedRectangle(cornerRadius: 14))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14)
+                        .strokeBorder(selected ? Theme.accent : Theme.controlBorder, lineWidth: 1)
+                }
             }
             .buttonStyle(.plain)
+            .accessibilityAddTraits(preset.draft(limits) == draft ? .isSelected : [])
         }
     }
 
@@ -247,7 +318,7 @@ struct ManualCookSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             if ready {
                 Text(ManualRules.summary(draft))
-                    .font(.headline.monospacedDigit())
+                    .font(.subheadline.monospacedDigit())
                     .foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
