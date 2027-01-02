@@ -36,7 +36,7 @@ public final class RecipeCache: @unchecked Sendable {
         self.init(fileURL: Self.defaultURL())
     }
 
-    public static func defaultURL() -> URL {
+    private static func defaultURL() -> URL {
         let folder = (try? FileManager.default.url(
             for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
             ?? FileManager.default.temporaryDirectory

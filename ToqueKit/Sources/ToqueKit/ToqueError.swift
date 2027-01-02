@@ -22,4 +22,12 @@ public enum ToqueError: Error, Equatable, Sendable {
         if case .http(status: 401, _, _) = self { return true }
         return false
     }
+
+    /// No answer from the robot at all; the call can succeed once it is reachable again.
+    public var isOffline: Bool {
+        switch self {
+        case .transport, .robotNotProven: return true
+        default: return false
+        }
+    }
 }

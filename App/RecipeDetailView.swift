@@ -139,13 +139,7 @@ struct RecipeDetailView: View {
                 .disabled(busy)
             }
             if offline {
-                Label {
-                    Text("The robot is out of reach. Send and servings need the robot.")
-                } icon: {
-                    Image(systemName: "wifi.slash")
-                }
-                .font(.footnote)
-                .foregroundStyle(Theme.secondary)
+                offlineNote()
             }
             if pending {
                 Label {
@@ -159,6 +153,16 @@ struct RecipeDetailView: View {
         }
         .padding(16)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    private func offlineNote() -> some View {
+        Label {
+            Text("The robot is out of reach. Send and servings need the robot.")
+        } icon: {
+            Image(systemName: "wifi.slash")
+        }
+        .font(.footnote)
+        .foregroundStyle(Theme.secondary)
     }
 
     private func ingredients(_ d: RecipeDetail) -> some View {
@@ -254,14 +258,8 @@ struct RecipeDetailView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             if offline {
-                Label {
-                    Text("The robot is out of reach. Send and servings need the robot.")
-                } icon: {
-                    Image(systemName: "wifi.slash")
-                }
-                .font(.footnote)
-                .foregroundStyle(Theme.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                offlineNote()
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             if waiting {
                 Button {
@@ -321,7 +319,7 @@ struct RecipeDetailView: View {
             if let failure = failures.first { refusal = Self.refusalText(failure.error) }
             if let latest = detail { detail = cache.applyTo(detail: latest) }
         } catch {
-            if Self.isOffline(error), let cached = cache.cachedDetail(for: recipeId) {
+            if let error = error as? ToqueError, error.isOffline, let cached = cache.cachedDetail(for: recipeId) {
                 let shown = cache.applyTo(detail: cached)
                 detail = shown
                 servings = shown.servings
@@ -346,7 +344,7 @@ struct RecipeDetailView: View {
             refusal = nil
         } catch {
             servings = current.servings
-            if Self.isOffline(error) { offline = true }
+            if let error = error as? ToqueError, error.isOffline { offline = true }
             refusal = Self.refusalText(error)
         }
     }
@@ -365,7 +363,7 @@ struct RecipeDetailView: View {
             offline = false
             refusal = nil
         } catch {
-            guard let error = error as? ToqueError, Self.isOffline(error) else {
+            guard let error = error as? ToqueError, error.isOffline else {
                 refusal = Self.refusalText(error)
                 return
             }
@@ -386,7 +384,7 @@ struct RecipeDetailView: View {
             offline = false
             refusal = nil
         } catch {
-            if Self.isOffline(error) { offline = true }
+            if let error = error as? ToqueError, error.isOffline { offline = true }
             refusal = Self.refusalText(error)
         }
     }
@@ -400,16 +398,8 @@ struct RecipeDetailView: View {
             offline = false
             refusal = nil
         } catch {
-            if Self.isOffline(error) { offline = true }
+            if let error = error as? ToqueError, error.isOffline { offline = true }
             refusal = Self.refusalText(error)
-        }
-    }
-
-    static func isOffline(_ error: Error) -> Bool {
-        guard let error = error as? ToqueError else { return false }
-        switch error {
-        case .transport, .robotNotProven: return true
-        default: return false
         }
     }
 

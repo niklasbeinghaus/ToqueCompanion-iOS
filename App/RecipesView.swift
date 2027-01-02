@@ -229,13 +229,15 @@ struct RecipesView: View {
             let page = try await client.recipes(makeQuery(offset: 0))
             if let filters = page.filters { chips = filters }
             cache.store(cards: page.items)
-            await replayPending()
+            // Replays favourites changed offline; refusals clear the pending entry and surface the refusal text.
+            let failures = await cache.replayPendingFavorites(with: client)
+            replayNotice = failures.first.map { RobotText.error($0.error).localized }
             items = page.items.map { cache.applyTo(card: $0) }
             total = page.total
             phase = page.items.isEmpty ? .empty : .loaded
             scrollRevision += 1
         } catch {
-            if Self.isOffline(error), !cache.cachedCards.isEmpty {
+            if case .offline = Self.phase(for: error), !cache.cachedCards.isEmpty {
                 items = cache.cachedCards.map { cache.applyTo(card: $0) }
                 total = items.count
                 phase = .loaded
@@ -246,13 +248,6 @@ struct RecipesView: View {
                 phase = Self.phase(for: error)
             }
         }
-    }
-
-    /// Replays favourites changed offline through the existing setFavorite; refusals clear the pending entry
-    /// and surface the existing refusal sentence without retrying.
-    private func replayPending() async {
-        let failures = await cache.replayPendingFavorites(with: client)
-        replayNotice = failures.first.map { Self.refusalText($0.error) }
     }
 
     private func loadMore() async {
@@ -278,18 +273,6 @@ struct RecipesView: View {
         default:
             return .failed(RobotText.error(error).localized)
         }
-    }
-
-    static func isOffline(_ error: Error) -> Bool {
-        guard let error = error as? ToqueError else { return false }
-        switch error {
-        case .transport, .robotNotProven: return true
-        default: return false
-        }
-    }
-
-    static func refusalText(_ error: ToqueError) -> String {
-        RobotText.error(error).localized
     }
 }
 
