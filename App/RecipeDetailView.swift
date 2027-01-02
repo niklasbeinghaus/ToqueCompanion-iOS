@@ -77,8 +77,7 @@ struct RecipeDetailView: View {
 
     private func header(_ d: RecipeDetail) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            RecipeThumbnail(recipeId: d.id, hasImage: d.hasImage, client: client, side: nil)
-                .aspectRatio(4 / 3, contentMode: .fit)
+            RecipeThumbnail(recipeId: d.id, hasImage: d.hasImage, client: client, side: nil, height: 220)
                 .frame(maxWidth: .infinity)
             Text(d.title)
                 .font(.largeTitle.weight(.semibold))
@@ -226,20 +225,21 @@ struct RecipeDetailView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             if waiting {
-                Button("Remove from the robot") {
+                Button {
                     unlock.command(unlocked: purchase.canCommand) { Task { await withdraw() } }
+                } label: {
+                    commandLabel("Remove from the robot")
                 }
                 .buttonStyle(TextAction())
                 .disabled(busy)
             } else {
-                Button("Send to the robot") {
+                Button {
                     unlock.command(unlocked: purchase.canCommand) { Task { await send(d) } }
+                } label: {
+                    commandLabel("Send to the robot")
                 }
                 .buttonStyle(PrimaryPill())
                 .disabled(busy)
-            }
-            if !purchase.canCommand {
-                LockNote { unlock.presented = true }
             }
             if let refusal {
                 Text(refusal)
@@ -247,6 +247,22 @@ struct RecipeDetailView: View {
                     .foregroundStyle(Theme.alert)
             }
         }
+    }
+
+    private func commandLabel(_ title: LocalizedStringKey) -> some View {
+        VStack(spacing: 3) {
+            if purchase.canCommand {
+                Text(title)
+            } else {
+                Label { Text(title) } icon: { Image(systemName: "lock.fill") }
+                Text("Unlock required")
+                    .font(.caption.weight(.medium))
+            }
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
     }
 
     // MARK: Actions

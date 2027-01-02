@@ -103,27 +103,32 @@ struct RecipeThumbnail: View {
     let hasImage: Bool
     let client: ToqueClient
     var side: CGFloat? = 64
+    var height: CGFloat? = nil
 
     @State private var image: UIImage?
     @State private var failed = false
 
     var body: some View {
-        ZStack {
-            Theme.surface
-            if let image {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-            } else if failed || !hasImage {
-                Image(systemName: "fork.knife")
-                    .font(.title3)
-                    .foregroundStyle(Theme.secondary)
-            } else {
-                ProgressView()
-                    .tint(Theme.secondary)
+        GeometryReader { geometry in
+            ZStack {
+                Theme.surface
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .clipped()
+                } else if failed || !hasImage {
+                    Image(systemName: "fork.knife")
+                        .font(.title3)
+                        .foregroundStyle(Theme.secondary)
+                } else {
+                    ProgressView()
+                        .tint(Theme.secondary)
+                }
             }
         }
-        .frame(width: side, height: side)
+        .frame(width: side, height: height ?? side)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .task(id: recipeId) {
             guard hasImage else { return }
