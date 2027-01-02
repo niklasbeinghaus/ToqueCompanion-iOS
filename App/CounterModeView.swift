@@ -61,6 +61,7 @@ struct CounterModeView: View {
                         Text(counter.phase == .off ? String(localized: "Start listening") : String(localized: "Stop listening"))
                     }
                     .buttonStyle(PrimaryPill())
+                    .disabled(counter.isAuthorizing)
                 }
                 .padding(.horizontal, 24)
                 .padding(.top, 12)
@@ -80,8 +81,10 @@ struct CounterModeView: View {
         }
         .task { await counter.start() }
         .onChange(of: scenePhase) { _, phase in
-            // Leaving the foreground ends counter mode; it does not resume by itself.
-            if phase != .active { counter.stop() }
+            // Permission alerts briefly make the scene inactive. Backgrounding always stops the session.
+            if phase == .background || (phase == .inactive && !counter.isAuthorizing) {
+                counter.stop()
+            }
         }
         .onDisappear { counter.stop() }
     }

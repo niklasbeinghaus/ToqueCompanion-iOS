@@ -32,6 +32,8 @@ final class CounterMode {
     private(set) var needsSettings = false
     /// True when this language is recognised on Apple's servers (no on-device model for it).
     private(set) var recognitionOnServer = false
+    /// System permission dialogs temporarily make the scene inactive.
+    private(set) var isAuthorizing = false
 
     private let engine = AVAudioEngine()
     private let feeder = AudioFeeder()
@@ -55,11 +57,14 @@ final class CounterMode {
 
     /// Asks for the two permissions (only now, when counter mode opens) and starts listening.
     func start() async {
-        guard !wanted, phase == .off else { return }
+        guard !wanted, !isAuthorizing, phase == .off else { return }
         wanted = true
         notice = nil
         needsSettings = false
-        guard await authorize(), wanted else { wanted = false; return }
+        isAuthorizing = true
+        let authorized = await authorize()
+        isAuthorizing = false
+        guard authorized, wanted, !Task.isCancelled else { wanted = false; return }
         guard setupRecognizer() else { stop(); return }
         do {
             try configureSession()
@@ -101,20 +106,30 @@ final class CounterMode {
     private func authorize() async -> Bool {
         var speech = SFSpeechRecognizer.authorizationStatus()
         if speech == .notDetermined {
-            speech = await withCheckedContinuation { continuation in
-                SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0) }
-            }
+            speech = await Self.requestSpeechAuthorization()
         }
+        guard wanted, !Task.isCancelled else { return false }
         guard speech == .authorized else {
             refuse(String(localized: "Speech recognition is off for Toque Companion. Turn it on in Settings."))
             return false
         }
         // Returns false without a prompt when the microphone was refused before.
-        guard await AVAudioApplication.requestRecordPermission() else {
+        let microphoneAllowed = await AVAudioApplication.requestRecordPermission()
+        guard wanted, !Task.isCancelled else { return false }
+        guard microphoneAllowed else {
             refuse(String(localized: "Microphone is off for Toque Companion. Turn it on in Settings."))
             return false
         }
         return true
+    }
+
+    /// Speech delivers this legacy callback on a background queue. It must not inherit MainActor isolation.
+    private nonisolated static func requestSpeechAuthorization() async -> SFSpeechRecognizerAuthorizationStatus {
+        await withCheckedContinuation { continuation in
+            SFSpeechRecognizer.requestAuthorization { @Sendable status in
+                continuation.resume(returning: status)
+            }
+        }
     }
 
     private func refuse(_ message: String) {
