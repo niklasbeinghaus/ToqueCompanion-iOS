@@ -165,6 +165,15 @@ enum ManualPreset: CaseIterable {
         return ManualRules.problem(candidate, l) == nil ? candidate : nil
     }
 
+    var symbol: String {
+        switch self {
+        case .knead: "arrow.triangle.2.circlepath"
+        case .steam: "humidity"
+        case .brown: "flame"
+        case .toast: "frying.pan"
+        }
+    }
+
     var title: String {
         switch self {
         case .knead: String(localized: "Knead")
