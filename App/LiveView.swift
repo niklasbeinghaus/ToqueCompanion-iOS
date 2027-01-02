@@ -394,14 +394,9 @@ struct LiveView: View {
         Button {
             showManual = true
         } label: {
-            Text("Cook by hand")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(Theme.text)
-                .padding(.horizontal, 18)
-                .frame(minHeight: 44)
-                .background(Theme.surface, in: Capsule())
+            Label("Cook by hand", systemImage: "slider.horizontal.3")
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TextAction())
         .padding(.top, 4)
     }
 
@@ -739,7 +734,12 @@ struct StatChip: View {
         // 84 pt in all: the reading's height is the frame, so three chips fit in one row without scrolling.
         .frame(maxWidth: .infinity, minHeight: 84)
         .padding(.horizontal, 6)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(onTap == nil ? Theme.surface : Theme.control, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay {
+            if onTap != nil {
+                RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.controlBorder, lineWidth: 1)
+            }
+        }
         .accessibilityElement(children: .combine)
     }
 }

@@ -197,12 +197,7 @@ struct TimeAdjustSheet: View {
         return Button(minutes == 1 ? String(localized: "+1 min") : String(localized: "+5 min")) {
             unlock.command(unlocked: purchase.canCommand) { addTime(add) }
         }
-        .font(.body.weight(.semibold))
-        .foregroundStyle(allowed ? Theme.text : Theme.secondary)
-        .padding(.horizontal, 16)
-        .frame(minHeight: 44)
-        .background(Theme.surface, in: Capsule())
-        .buttonStyle(.plain)
+        .buttonStyle(TextAction(compact: true))
         .disabled(!allowed)
     }
 

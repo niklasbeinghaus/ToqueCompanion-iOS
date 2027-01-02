@@ -62,7 +62,7 @@ struct PairView: View {
                     Button("Pair with the code") {
                         Task { await pairWithCode() }
                     }
-                    .font(.body.weight(.semibold))
+                    .buttonStyle(PrimaryPill())
                     .disabled(busy || host.isEmpty || code.count != 6)
                 } header: {
                     Text("Address and code").font(.headline)
@@ -90,7 +90,7 @@ struct PairView: View {
                                     UIApplication.shared.open(url)
                                 }
                             }
-                            .font(.body.weight(.semibold))
+                            .buttonStyle(TextAction())
                         }
                     }
                 }

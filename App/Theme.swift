@@ -3,12 +3,16 @@ import SwiftUI
 /// The palette and type of the phone app (docs/COMPANION-IOS-PLAN.md §9). Dark first; amber is for actions and progress only.
 enum Theme {
     static let background = Color(hex: 0x111110)
-    static let surface = Color(hex: 0x1C1B19)
+    static let surface = Color(hex: 0x242320)
     /// The unfilled part of the ring and the disabled primary fill. Not a text colour.
     static let track = Color(hex: 0x2E2D2A)
+    static let control = Color(hex: 0x393631)
+    static let controlBorder = Color(hex: 0x91887B)
+    static let disabledFill = Color(hex: 0x292724)
+    static let disabledText = Color(hex: 0xA29B91)
     static let text = Color(hex: 0xEDE9E3)
-    /// Labels and secondary lines. 6.5:1 on the background.
-    static let secondary = Color(hex: 0x9A968F)
+    /// Labels and secondary text on dark surfaces.
+    static let secondary = Color(hex: 0xC0BAB1)
     static let accent = Color(hex: 0xF2A93B)
     /// Refusals only, always with an icon and a word.
     static let alert = Color(hex: 0xF2857A)
@@ -30,25 +34,41 @@ struct PrimaryPill: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.title3.weight(.semibold))
-            .foregroundStyle(isEnabled ? Theme.background : Theme.secondary)
+            .foregroundStyle(isEnabled ? Theme.background : Theme.disabledText)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: 56)
-            .background(isEnabled ? Theme.accent : Theme.track, in: Capsule())
+            .background(isEnabled ? Theme.accent : Theme.disabledFill, in: RoundedRectangle(cornerRadius: 16))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16)
+                    .strokeBorder(isEnabled ? Color.clear : Theme.controlBorder.opacity(0.65), lineWidth: 1)
+            }
             .opacity(configuration.isPressed ? 0.85 : 1)
-            .contentShape(Capsule())
+            .contentShape(RoundedRectangle(cornerRadius: 16))
     }
 }
 
-/// A secondary action as text, with a 44 pt hit area and no decoration.
+/// A clearly outlined secondary action. Compact controls use the same palette and shape.
 struct TextAction: ButtonStyle {
+    var compact = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.body.weight(.medium))
-            .foregroundStyle(isEnabled ? Theme.secondary : Theme.track)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .contentShape(Rectangle())
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .font(.body.weight(.semibold))
+            .foregroundStyle(isEnabled ? Theme.text : Theme.disabledText)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, compact ? 12 : 16)
+            .padding(.vertical, 8)
+            .frame(minWidth: 44, maxWidth: compact ? nil : .infinity, minHeight: 44)
+            .background(isEnabled ? Theme.control : Theme.disabledFill, in: RoundedRectangle(cornerRadius: 12))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(Theme.controlBorder.opacity(isEnabled ? 1 : 0.45), lineWidth: 1)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 12))
+            .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
 
