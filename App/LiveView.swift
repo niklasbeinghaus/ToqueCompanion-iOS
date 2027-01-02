@@ -54,7 +54,8 @@ struct LiveView: View {
                             JournalView(client: client, robotName: model.robotName,
                                         language: model.state?.robot.language ?? "",
                                         clock: RobotClock(state: model.state, syncedAt: model.syncedAt),
-                                        journalSeq: model.state?.journalSeq)
+                                        journalSeq: model.state?.journalSeq,
+                                        waitingRecipeId: model.state?.waiting?.recipeId)
                         } label: {
                             Image(systemName: "clock.arrow.circlepath")
                                 .frame(minWidth: 44, minHeight: 44)

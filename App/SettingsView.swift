@@ -30,7 +30,8 @@ struct SettingsView: View {
                                     robotName: live.robotName,
                                     language: live.state?.robot.language ?? "",
                                     clock: RobotClock(state: live.state, syncedAt: live.syncedAt),
-                                    journalSeq: live.state?.journalSeq)
+                                    journalSeq: live.state?.journalSeq,
+                                    waitingRecipeId: live.state?.waiting?.recipeId)
                             } label: {
                                 Text("Activity log")
                             }
