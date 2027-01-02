@@ -64,7 +64,10 @@ struct JournalView: View {
     let clock: RobotClock
     /// The robot's journal number. The log reloads when it moves.
     let journalSeq: Int?
+    var waitingRecipeId: String? = nil
 
+    @State private var activities: [ActivityWire] = []
+    @State private var filter: JournalFilter = .all
     @State private var entries: [JournalEntry] = []
     @State private var limit = Self.pageSize
     @State private var phase: Phase = .loading
@@ -100,7 +103,7 @@ struct JournalView: View {
     @ViewBuilder
     private var content: some View {
         switch phase {
-        case .loading where entries.isEmpty:
+        case .loading where entries.isEmpty && activities.isEmpty:
             VStack(spacing: 12) {
                 ProgressView().tint(Theme.secondary)
                 Text("Loading…")
@@ -108,9 +111,9 @@ struct JournalView: View {
                     .foregroundStyle(Theme.secondary)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .offline(let text) where entries.isEmpty:
+        case .offline(let text) where entries.isEmpty && activities.isEmpty:
             stateMessage(symbol: "wifi.slash", title: String(localized: "The robot is out of reach"), detail: text)
-        case .failed(let text) where entries.isEmpty:
+        case .failed(let text) where entries.isEmpty && activities.isEmpty:
             stateMessage(symbol: "exclamationmark.triangle", title: String(localized: "The activity log did not load"), detail: text, retry: true)
         case .empty:
             stateMessage(symbol: "list.bullet.rectangle", title: String(localized: "Nothing yet"),
@@ -136,11 +139,45 @@ struct JournalView: View {
                 }
             }
             Section {
-                ForEach(entries, id: \.seq) { entry in
-                    JournalRow(entry: entry, language: language, robotName: robotName, clock: clock)
-                        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
-                        .listRowBackground(Theme.surface)
+                Picker("Activity log", selection: $filter) {
+                    Text("All").tag(JournalFilter.all)
+                    Text("Recipes").tag(JournalFilter.recipes)
+                    Text("Manual cooking").tag(JournalFilter.manual)
                 }
+                .pickerStyle(.segmented)
+                .listRowBackground(Color.clear)
+            }
+            ForEach(activityDays, id: \.date) { day in
+                Section {
+                    ForEach(day.activities, id: \.id) { activity in
+                        NavigationLink {
+                            JournalActivityDetail(activity: activity,
+                                                  entries: entries.filter { $0.activityId == activity.id && activity.id > 0 },
+                                                  client: client, robotName: robotName, language: language,
+                                                  clock: clock, waitingRecipeId: waitingRecipeId)
+                        } label: {
+                            JournalActivityRow(activity: activity, clock: clock)
+                        }
+                        .listRowBackground(Theme.surface)
+                    }
+                } header: {
+                    if let date = day.date { Text(date.formatted(date: .abbreviated, time: .omitted)) }
+                    else { Text("Unknown date") }
+                }
+            }
+            if filter == .all && !unmatchedEntries.isEmpty {
+                Section("Other events") {
+                    ForEach(unmatchedEntries, id: \.seq) { entry in
+                        JournalRow(entry: entry, language: language, robotName: robotName, clock: clock)
+                            .listRowBackground(Theme.surface)
+                    }
+                }
+            }
+            if activityDays.isEmpty && (filter != .all || unmatchedEntries.isEmpty) {
+                Text("Nothing yet").foregroundStyle(Theme.secondary)
+                    .listRowBackground(Color.clear)
+            }
+            Section {
                 if hasMore {
                     if loadingOlder {
                         HStack { Spacer(); ProgressView().tint(Theme.secondary); Spacer() }
@@ -162,6 +199,28 @@ struct JournalView: View {
             }
         }
         .toqueBackground()
+    }
+
+    private var unmatchedEntries: [JournalEntry] {
+        let ids = Set(activities.map(\.id).filter { $0 > 0 })
+        return entries.filter { !ids.contains($0.activityId) }
+    }
+
+    private var activityDays: [JournalActivityDay] {
+        let filtered = activities.filter { activity in
+            switch filter {
+            case .all: true
+            case .recipes: activity.kind == "recipe"
+            case .manual: activity.kind == "manual" || activity.kind == "program"
+            }
+        }
+        let grouped = Dictionary(grouping: filtered) { activity -> Date? in
+            guard activity.startedAt > 0 else { return nil }
+            return Calendar.current.startOfDay(for: clock.date(robotMs: activity.startedAt))
+        }
+        return grouped.map { date, activities in
+            JournalActivityDay(date: date, activities: activities.sorted { $0.startedAt > $1.startedAt })
+        }.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
     }
 
     private var hasMore: Bool {
@@ -197,12 +256,13 @@ struct JournalView: View {
         do {
             let page = try await client.journal(after: 0, limit: limit)
             entries = page.entries
+            activities = page.activities
             notice = nil
-            phase = page.entries.isEmpty ? .empty : .loaded
+            phase = entries.isEmpty && activities.isEmpty ? .empty : .loaded
             return true
         } catch {
             let failure = Self.phase(for: error)
-            if entries.isEmpty {
+            if entries.isEmpty && activities.isEmpty {
                 phase = failure
             } else {
                 notice = failure.message

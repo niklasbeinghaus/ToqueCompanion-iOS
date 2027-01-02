@@ -48,6 +48,21 @@ struct LiveView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Theme.background, for: .navigationBar)
             .toolbar {
+                if !model.isDemo, let client = model.api {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        NavigationLink {
+                            JournalView(client: client, robotName: model.robotName,
+                                        language: model.state?.robot.language ?? "",
+                                        clock: RobotClock(state: model.state, syncedAt: model.syncedAt),
+                                        journalSeq: model.state?.journalSeq,
+                                        waitingRecipeId: model.state?.waiting?.recipeId)
+                        } label: {
+                            Image(systemName: "clock.arrow.circlepath")
+                                .frame(minWidth: 44, minHeight: 44)
+                        }
+                        .accessibilityLabel(Text("Activity log"))
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showCounter = true
@@ -459,16 +474,7 @@ struct LiveView: View {
             if state.job == nil, let suspended = state.suspendedSession {
                 SuspendedRecipeCard(session: suspended)
             }
-            if state.job == nil, state.session == nil, let client = model.api {
-                NavigationLink {
-                    JournalView(client: client, robotName: model.robotName, language: state.robot.language,
-                                clock: RobotClock(state: state, syncedAt: model.syncedAt), journalSeq: state.journalSeq)
-                } label: {
-                    Label("Activity log", systemImage: "clock.arrow.circlepath")
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-            }
+
         }
     }
 
