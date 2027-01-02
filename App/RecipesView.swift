@@ -9,6 +9,7 @@ struct RecipesView: View {
     let waitingRecipeId: String?
 
     @State private var query = ""
+    @State private var scrollRevision = 0
 
     @State private var chips: [CatalogChip] = []
     @State private var selected: CatalogChip?
@@ -23,6 +24,7 @@ struct RecipesView: View {
     }
 
     private static let pageSize = 20
+    private static let listTop = "recipes-list-top"
 
     var body: some View {
         content
@@ -59,39 +61,50 @@ struct RecipesView: View {
     }
 
     private var list: some View {
-        List {
-            if !chips.isEmpty {
+        ScrollViewReader { proxy in
+            List {
+                if !chips.isEmpty {
+                    Section {
+                        chipRow
+                            .id(Self.listTop)
+                    }
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                    .listRowBackground(Color.clear)
+                }
                 Section {
-                    chipRow
-                }
-                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                .listRowBackground(Color.clear)
-            }
-            Section {
-                ForEach(items, id: \.id) { card in
-                    NavigationLink(value: card.id) {
-                        RecipeRow(card: card, client: client)
+                    ForEach(items, id: \.id) { card in
+                        NavigationLink(value: card.id) {
+                            RecipeRow(card: card, client: client)
+                        }
+                        .listRowBackground(Theme.surface)
+                        .onAppear {
+                            if card.id == items.last?.id { Task { await loadMore() } }
+                        }
                     }
-                    .listRowBackground(Theme.surface)
-                    .onAppear {
-                        if card.id == items.last?.id { Task { await loadMore() } }
+                    if loadingMore {
+                        HStack { Spacer(); ProgressView().tint(Theme.secondary); Spacer() }
+                            .listRowBackground(Color.clear)
                     }
-                }
-                if loadingMore {
-                    HStack { Spacer(); ProgressView().tint(Theme.secondary); Spacer() }
-                        .listRowBackground(Color.clear)
-                }
-            } footer: {
-                if !items.isEmpty {
-                    Text("\(items.count) of \(total)")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
+                } footer: {
+                    if !items.isEmpty {
+                        Text("\(items.count) of \(total)")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.secondary)
+                    }
                 }
             }
-        }
-        .toqueBackground()
-        .navigationDestination(for: String.self) { id in
-            RecipeDetailView(recipeId: id, client: client, language: language, waitingRecipeId: waitingRecipeId)
+            .toqueBackground()
+            .navigationDestination(for: String.self) { id in
+                RecipeDetailView(recipeId: id, client: client, language: language, waitingRecipeId: waitingRecipeId)
+            }
+            .onChange(of: scrollRevision) { _, _ in
+                // New results keep the List's old offset; bring the start of the new set back into view.
+                if chips.isEmpty, let first = items.first {
+                    proxy.scrollTo(first.id, anchor: .top)
+                } else {
+                    proxy.scrollTo(Self.listTop, anchor: .top)
+                }
+            }
         }
     }
 
@@ -184,7 +197,7 @@ struct RecipesView: View {
         return q
     }
 
-    /// First page: replaces the list, and takes the chips the robot sends with it.
+    /// First page: replaces the list, takes the chips the robot sends with it, and starts at the top.
     private func reload() async {
         phase = .loading
         do {
@@ -193,6 +206,7 @@ struct RecipesView: View {
             items = page.items
             total = page.total
             phase = page.items.isEmpty ? .empty : .loaded
+            scrollRevision += 1
         } catch {
             items = []
             phase = Self.phase(for: error)
