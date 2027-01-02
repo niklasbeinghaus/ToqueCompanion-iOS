@@ -92,6 +92,11 @@ final class ShoppingListStore {
         save()
     }
 
+    func removeRecipe(_ recipeId: String) {
+        items.removeAll { $0.recipeId == recipeId }
+        save()
+    }
+
     func clear() {
         items = []
         save()

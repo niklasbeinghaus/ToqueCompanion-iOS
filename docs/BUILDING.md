@@ -82,9 +82,15 @@ the team and keep *Automatically manage signing* on.
 - Signing expires after 7 days. After that the app will not start until you run it again from Xcode.
 - Apple limits how many App IDs a free team can register in a rolling week; check Apple's current limits if
   you change identifiers often.
-- Capabilities that need a paid program are not available. The time-sensitive notification entitlement in
-  `App/ToqueCompanion.entitlements` is one of them, as far as is known; this was not tested here. If Xcode
-  reports that a capability is not available for a free team, remove that entitlement from your local copy.
+- A Personal Team cannot sign the app with the **Time Sensitive Notifications** capability. For a local
+  test build, remove `com.apple.developer.usernotifications.time-sensitive` from
+  `targets.ToqueCompanion.entitlements.properties` in `project.yml`. If it is the only entry, remove
+  the app target's entire `entitlements` block. Editing `App/ToqueCompanion.entitlements` alone is not
+  enough: XcodeGen regenerates it from the project spec.
+- Run `xcodegen generate` again, then select your **Personal Team** for both the app and the widget in
+  Xcode. With automatic signing enabled, Xcode can create development profiles for the local bundle
+  identifiers without that capability. Keep this change local; it is not for testing Time Sensitive
+  Notifications or for release builds.
 
 **Paid team (Apple Developer Program).** Signing lasts a year, TestFlight and the App Store are available,
 and the entitlements work as declared. The release pipeline in [CI.md](CI.md) assumes a paid team.
