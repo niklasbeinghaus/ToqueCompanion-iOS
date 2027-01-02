@@ -14,7 +14,8 @@ public struct FavoriteSyncFailure: Equatable, Sendable {
 /// Device-local cache of the recipe cards and details last seen from the robot, plus the favourite changes
 /// still waiting to be sent. One JSON file, written atomically. Reads overlay the pending favourite (last local
 /// change wins) so offline changes show immediately without touching the network.
-public final class RecipeCache: @unchecked Sendable {
+@MainActor
+public final class RecipeCache {
     private struct Snapshot: Codable {
         var cards: [RecipeCard] = []
         var details: [String: RecipeDetail] = [:]
@@ -25,7 +26,7 @@ public final class RecipeCache: @unchecked Sendable {
     private var cards: [RecipeCard] = []
     private var details: [String: RecipeDetail] = [:]
     private var pendingFavorites: [String: Bool] = [:]
-    private var replaying = false
+    private var replayTask: Task<[FavoriteSyncFailure], Never>?
 
     public init(fileURL: URL) {
         self.fileURL = fileURL
@@ -72,6 +73,20 @@ public final class RecipeCache: @unchecked Sendable {
         save()
     }
 
+    /// Drops every cached recipe and pending favourite, for example when the paired robot changes.
+    public func clearAll() {
+        cards = []
+        details = [:]
+        pendingFavorites = [:]
+        save()
+    }
+
+    /// Updates the favourite on the cached card and detail after a successful online toggle.
+    public func updateFavorite(id: String, favorite: Bool) {
+        reconcile(id: id, favorite: favorite)
+        save()
+    }
+
     /// The card as the offline cache knows it, with the pending favourite laid over it.
     public func applyTo(card: RecipeCard) -> RecipeCard {
         var result = cards.first(where: { $0.id == card.id }) ?? card
@@ -87,28 +102,36 @@ public final class RecipeCache: @unchecked Sendable {
     }
 
     /// Replays every pending favourite once through the existing `setFavorite`.
-    /// - Success: clears the pending entry and reconciles the cached card/detail with the robot's answer.
-    /// - HTTP refusal: clears the pending entry and returns the error for the existing refusal text; never retried.
-    /// - Transport failure: keeps every pending entry and ends the round.
+    /// - Success: clears the pending entry (unless a newer local toggle replaced it) and reconciles the cache.
+    /// - HTTP refusal (404 `not_found`, 409 `unsupported`): clears the pending entry and returns the error for the
+    ///   existing refusal text; never retried.
+    /// - Transport failure or any other HTTP status: keeps every pending entry and ends the round.
+    /// Concurrent callers await the round already in flight instead of starting a duplicate one.
     public func replayPendingFavorites(with client: ToqueClient) async -> [FavoriteSyncFailure] {
-        if replaying { return [] }
-        replaying = true
-        defer { replaying = false }
+        if let replayTask { return await replayTask.value }
+        let task = Task { await self.runReplay(with: client) }
+        replayTask = task
+        let failures = await task.value
+        replayTask = nil
+        return failures
+    }
+
+    private func runReplay(with client: ToqueClient) async -> [FavoriteSyncFailure] {
         var failures: [FavoriteSyncFailure] = []
         for id in pendingFavorites.keys.sorted() {
             guard let on = pendingFavorites[id] else { continue }
             do {
                 let reply = try await client.setFavorite(id, on)
-                pendingFavorites.removeValue(forKey: id)
+                if pendingFavorites[id] == on { pendingFavorites.removeValue(forKey: id) }
                 reconcile(id: id, favorite: reply.favorite)
                 save()
             } catch let error as ToqueError {
-                switch error {
-                case .http:
-                    pendingFavorites.removeValue(forKey: id)
+                if case .http(let status, let code, _) = error,
+                   (status == 404 && code == "not_found") || (status == 409 && code == "unsupported") {
+                    if pendingFavorites[id] == on { pendingFavorites.removeValue(forKey: id) }
                     save()
                     failures.append(FavoriteSyncFailure(recipeId: id, error: error))
-                default:
+                } else {
                     return failures
                 }
             } catch {

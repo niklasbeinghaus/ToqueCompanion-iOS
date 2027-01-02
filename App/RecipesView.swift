@@ -225,6 +225,7 @@ struct RecipesView: View {
     private func reload() async {
         phase = .loading
         offlineNotice = nil
+        replayNotice = nil
         do {
             let page = try await client.recipes(makeQuery(offset: 0))
             if let filters = page.filters { chips = filters }

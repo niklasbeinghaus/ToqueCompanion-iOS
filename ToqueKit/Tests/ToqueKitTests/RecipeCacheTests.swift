@@ -3,6 +3,7 @@ import XCTest
 
 /// Offline favourites with pending-state replay: local cache + pending store in one JSON file,
 /// last local change wins, replay once through `setFavorite`, refusal handling and persistence.
+@MainActor
 final class RecipeCacheTests: XCTestCase {
     let token = "t0k3n"
     let robotId = "a1b2c3d4e5f6"
@@ -113,8 +114,8 @@ final class RecipeCacheTests: XCTestCase {
             let id = path
                 .replacingOccurrences(of: "/api/recipes/", with: "")
                 .replacingOccurrences(of: "/favorite", with: "")
-            let body = (bodyData(request) ?? Data()).flatMap {
-                try? JSONSerialization.jsonObject(with: $0) as? [String: Any]
+            let body = bodyData(request).flatMap {
+                (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any]
             }
             let on = (body?["favorite"] as? Bool ?? false) ? "true" : "false"
             return (200, Data(#"{"id":"\#(id)","favorite":\#(on)}"#.utf8))
@@ -165,6 +166,36 @@ final class RecipeCacheTests: XCTestCase {
 
         XCTAssertTrue(second.isEmpty)
         XCTAssertEqual(after, before)
+    }
+
+    func testReplayTransientHttpStatusKeepsPendingAndStopsRound() async throws {
+        let cache = RecipeCache(fileURL: makeCacheURL())
+        cache.store(cards: [try card(id: "first", favorite: false), try card(id: "second", favorite: false)])
+        cache.recordFavorite(id: "first", on: true)
+        cache.recordFavorite(id: "second", on: true)
+
+        install { _ in (500, Data(#"{"error":{"code":"busy","message":"busy"}}"#.utf8)) }
+
+        let failures = await cache.replayPendingFavorites(with: client())
+
+        XCTAssertTrue(failures.isEmpty)
+        XCTAssertEqual(cache.pendingFavorite(for: "first"), true)
+        XCTAssertEqual(cache.pendingFavorite(for: "second"), true)
+        let favoriteRequests = StubURLProtocol.recorded().filter { $0.url?.path.hasSuffix("/favorite") == true }
+        XCTAssertEqual(favoriteRequests.count, 1, "a transient status ends the replay round and keeps the entry")
+    }
+
+    func testClearAllDropsCachedRecipesAndPendingFavorites() throws {
+        let cache = RecipeCache(fileURL: makeCacheURL())
+        cache.store(cards: [try card(id: "creme-brulee", favorite: false)])
+        cache.store(detail: try detail(id: "creme-brulee", favorite: false))
+        cache.recordFavorite(id: "creme-brulee", on: true)
+
+        cache.clearAll()
+
+        XCTAssertTrue(cache.cachedCards.isEmpty)
+        XCTAssertNil(cache.cachedDetail(for: "creme-brulee"))
+        XCTAssertNil(cache.pendingFavorite(for: "creme-brulee"))
     }
 
     func testReplayTransportFailureKeepsPendingAndStopsRound() async throws {

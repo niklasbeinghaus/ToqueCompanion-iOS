@@ -91,6 +91,7 @@ final class AppModel {
         if self.pairing != nil {
             live?.endActivities()
             RecipeImageLoader.shared.clear()
+            recipes.clearAll()
         }
         self.pairing = pairing
         live?.cancelNudges()

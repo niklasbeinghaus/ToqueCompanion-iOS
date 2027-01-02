@@ -316,7 +316,9 @@ struct RecipeDetailView: View {
             refusal = nil
             // Opening the detail is a reconnect trigger: replay pending favourites once through setFavorite.
             let failures = await cache.replayPendingFavorites(with: client)
-            if let failure = failures.first { refusal = Self.refusalText(failure.error) }
+            if let failure = failures.first(where: { $0.recipeId == recipeId }) {
+                refusal = Self.refusalText(failure.error)
+            }
             if let latest = detail { detail = cache.applyTo(detail: latest) }
         } catch {
             if let error = error as? ToqueError, error.isOffline, let cached = cache.cachedDetail(for: recipeId) {
@@ -325,6 +327,7 @@ struct RecipeDetailView: View {
                 servings = shown.servings
                 offline = true
                 loadFailure = nil
+                refusal = nil
             } else {
                 loadFailure = Self.refusalText(error)
             }
@@ -338,7 +341,7 @@ struct RecipeDetailView: View {
         do {
             let d = try await client.setServings(recipeId, value)
             cache.store(detail: d)
-            detail = d
+            detail = cache.applyTo(detail: d)
             servings = d.servings
             offline = false
             refusal = nil
@@ -350,15 +353,23 @@ struct RecipeDetailView: View {
     }
 
     private func toggleFavorite(_ d: RecipeDetail) async {
+        let on = !d.favorite
+        if offline {
+            // Known offline: flip immediately and keep the change pending for replay on reconnect.
+            cache.recordFavorite(id: d.id, on: on)
+            detail?.favorite = on
+            refusal = nil
+            return
+        }
         busy = true
         defer { busy = false }
-        let on = !d.favorite
         do {
             let reply = try await client.setFavorite(d.id, on)
             cache.clearPending(id: d.id)
             var updated = d
             updated.favorite = reply.favorite
             cache.store(detail: updated)
+            cache.updateFavorite(id: d.id, favorite: reply.favorite)
             detail?.favorite = reply.favorite
             offline = false
             refusal = nil
