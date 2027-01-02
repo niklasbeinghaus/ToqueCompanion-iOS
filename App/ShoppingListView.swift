@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The shopping list, pushed from Settings. Grouped by recipe, then by the recipe's ingredient groups. Each row is a
+/// The shopping list, grouped by recipe and then by the recipe's ingredient groups. Each row is a
 /// tick: the word "In the basket" and a strikethrough show it, not the colour alone.
 struct ShoppingListView: View {
     @Environment(ShoppingListStore.self) private var store
