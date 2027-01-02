@@ -30,7 +30,7 @@ struct SettingsView: View {
                             LabeledContent("Version") { Text(robot.appVersion.isEmpty ? "–" : robot.appVersion) }
                             LabeledContent("Language") { Text(Self.languageName(robot.language)) }
                         }
-                        LabeledContent("Address") { Text("\(pairing.config.host):\(pairing.config.port)") }
+                        LabeledContent("Address") { Text(verbatim: "\(pairing.config.host):\(pairing.config.port)") }
                         LabeledContent("Robot id") { Text(pairing.config.robotId ?? "-").font(.footnote.monospaced()) }
                         if let live = model.live, let api = live.api {
                             NavigationLink {
